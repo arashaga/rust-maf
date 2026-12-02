@@ -1360,3 +1360,113 @@ async fn http_request_does_not_fall_back_when_provider_fails() {
         Ok(_) => panic!("a failed token provider must not fall back to the API key"),
     }
 }
+
+#[tokio::test]
+async fn http_request_uses_api_key_when_no_provider_is_stored() {
+    let config = AzureOpenAIConfig::new(
+        "https://example.openai.azure.com".to_string(),
+        "learning-deployment".to_string(),
+    )
+    .expect("valid configuration should be accepted");
+
+    let messages = vec![Message::new(
+        "user".to_string(),
+        vec!["Hello".to_string()],
+        None,
+        None,
+    )];
+
+    let request = config
+        .build_http_request_with_token_provider(&messages, None, Some("test-api-key"))
+        .await
+        .expect("the API key should authenticate the request");
+
+    assert_eq!(
+        request
+            .headers()
+            .get("api-key")
+            .and_then(|value| value.to_str().ok()),
+        Some("test-api-key")
+    );
+    assert!(request.headers().get("authorization").is_none());
+}
+
+#[tokio::test]
+async fn http_request_rejects_missing_provider_and_api_key() {
+    let config = AzureOpenAIConfig::new(
+        "https://example.openai.azure.com".to_string(),
+        "learning-deployment".to_string(),
+    )
+    .expect("valid configuration should be accepted");
+
+    let messages = vec![Message::new(
+        "user".to_string(),
+        vec!["Hello".to_string()],
+        None,
+        None,
+    )];
+
+    let result = config
+        .build_http_request_with_token_provider(&messages, None, None)
+        .await;
+
+    assert!(
+        result.is_err(),
+        "request construction should fail without a provider or API key"
+    );
+}
+
+#[tokio::test]
+async fn http_request_calls_provider_for_each_request() {
+    use std::sync::{ //allows the counter to be modified safely through shared references, including across threads.
+        Arc, // allows multiple owners access the same object or a counter
+        //Ordering is an enum defining memory-ordering guarantees for atomic operations.
+        atomic::{AtomicUsize, Ordering},
+    };
+
+    let calls = Arc::new(AtomicUsize::new(0));
+    let provider_calls = Arc::clone(&calls);//Creates another owner of the same counter.
+
+    let config = AzureOpenAIConfig::new(
+        "https://example.openai.azure.com".to_string(),
+        "learning-deployment".to_string(),
+    )
+    .expect("valid configuration should be accepted")
+    .with_token_provider(move || {
+        let provider_calls = Arc::clone(&provider_calls);
+
+        async move {
+            let number = provider_calls.fetch_add(1, Ordering::SeqCst) + 1;
+            Ok::<String, String>(format!("token-{number}"))
+        }
+    });
+
+    assert_eq!(calls.load(Ordering::SeqCst), 0);
+
+    let messages = vec![Message::new(
+        "user".to_string(),
+        vec!["Hello".to_string()],
+        None,
+        None,
+    )];
+
+    let first = config
+        .build_http_request_with_token_provider(&messages, None, None)
+        .await
+        .expect("first request should be built");
+
+    let second = config
+        .build_http_request_with_token_provider(&messages, None, None)
+        .await
+        .expect("second request should be built");
+
+    assert_eq!(calls.load(Ordering::SeqCst), 2);
+    assert_eq!(
+        first.headers().get("authorization").and_then(|v| v.to_str().ok()),
+        Some("Bearer token-1")
+    );
+    assert_eq!(
+        second.headers().get("authorization").and_then(|v| v.to_str().ok()),
+        Some("Bearer token-2")
+    );
+}

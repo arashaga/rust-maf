@@ -17,11 +17,44 @@ computer can continue without access to earlier chats.
   The setter stores a boxed closure without calling it. The async wrapper
   borrows and awaits the provider with `?`, then delegates with a borrowed
   bearer token. No HTTP request is sent.
-- **Resume at 5.6.2:** give the learner one test,
-  `http_request_does_not_fall_back_when_provider_fails`, with a callback that
-  yields `Err("test token provider failed")`, a valid message, and a dummy
-  API key. Expect the original error, not a prepared API-key request.
-  Keep the test offline; do not edit production code or tests for the learner.
+- **5.6.2 verified (23 November 2026):** after pulling on another PC, the
+  learner's test `http_request_does_not_fall_back_when_provider_fails` was
+  already present and passed with `cargo test --test azure_openai_request
+  http_request_does_not_fall_back_when_provider_fails`. The provider's
+  original error is returned even when an API key is supplied; `?` exits
+  before a request can be built. This test is offline. Existing warnings remain.
+- **5.6.3 verified (23 November 2026):** the learner added
+  `http_request_uses_api_key_when_no_provider_is_stored`; `cargo test --locked
+  --offline --test azure_openai_request
+  http_request_uses_api_key_when_no_provider_is_stored` passes. Without a
+  stored provider, the async wrapper produces a request with the API-key header
+  and no authorization header. No request is sent.
+- **5.6.4 verified (23 November 2026):** the learner's
+  `http_request_rejects_missing_provider_and_api_key` passes with `cargo test
+  --locked --offline --test azure_openai_request
+  http_request_rejects_missing_provider_and_api_key`. The async wrapper returns
+  an error when neither credential source is available. No request is sent.
+- **5.6.5 verified (2 December 2026):** the learner added
+  `http_request_calls_provider_for_each_request`; `cargo test --locked
+  --offline --test azure_openai_request
+  http_request_calls_provider_for_each_request` passes. The callback is not
+  called when stored; two offline request builds call it twice and use
+  `token-1` and `token-2` respectively. The test uses an `Arc`-shared
+  `AtomicUsize` and `move` closures to track calls.
+- **Resume after 5.6.5:** review whether the offline provider subset is ready
+  for the 5.6 checkpoint, run regression tests before marking it complete, and
+  update this journey and the local book if available. Then give the learner
+  explicit Git review, add, commit, and push commands without staging or
+  committing automatically. Section 5.6 remains in progress until verified.
+  Do not edit production code or tests for the learner.
+- Proposed next milestones: 5.7 implements request sending and response/error
+  handling with deterministic offline tests; 5.8 is an opt-in live Azure
+  OpenAI smoke test after those checks. These numbers are a plan, not completed
+  sections. Live use requires a deployment, endpoint and securely supplied
+  credential; never commit or paste secrets. No live call is made without the
+  learner's consent.
+- On the new PC the ignored `learning-book` files are absent, so the book
+  cannot yet be updated here; this tracked journey is the portable record.
 - The learner selected direct HTTP with `reqwest` instead of an
   OpenAI-compatible SDK on 16 November 2026, and chose API-key and Entra ID
   authentication. Python defines `AzureTokenProvider` as a `Callable` type

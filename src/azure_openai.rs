@@ -292,7 +292,7 @@ impl AzureOpenAIConfig {
     // F is a placeholder for concrete type when the fucntion gets called later Rust understands that F is the compiler-generated type of that function
     pub fn with_token_provider<F, Fut>(mut self, provider: F) -> Self
     where // provider must implmnted all of these
-    // the implmentor shoul dbe able to supply it's own token function hence the type of F in <F, Fut> is Fn() -> that returns a
+    // the implementor should be able to supply it's own token function hence the type of F in <F, Fut> is Fn() -> that returns a
     F: Fn() -> Fut + Send + Sync + 'static,//'static means Does it avoid borrowing data that might expire before it's finished being used?
     Fut: Future<Output = Result<String, String>> + Send + 'static,
     {

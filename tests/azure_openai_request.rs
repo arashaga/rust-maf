@@ -1,4 +1,4 @@
-use maf_rust::{AzureOpenAIConfig, Message, AzureOpenAIRequestError};
+use maf_rust::{AzureOpenAIConfig, AzureOpenAIRequestError, Message};
 
 #[test]
 fn request_body_maps_user_text_to_responses_input() {
@@ -246,7 +246,12 @@ fn request_body_maps_assistant_history_as_output_text() {
 
     let messages = vec![
         Message::new("user".to_string(), vec!["Hi".to_string()], None, None),
-        Message::new("assistant".to_string(), vec!["Hello".to_string()], None, None),
+        Message::new(
+            "assistant".to_string(),
+            vec!["Hello".to_string()],
+            None,
+            None,
+        ),
     ];
 
     let body = config
@@ -580,10 +585,7 @@ fn response_rejects_text_with_citation() {
 
     let result = config.parse_response(&provider_response);
 
-    assert!(
-        result.is_err(),
-        "a citation must not be silently discarded"
-    );
+    assert!(result.is_err(), "a citation must not be silently discarded");
 }
 
 #[test]
@@ -1052,12 +1054,7 @@ fn http_request_uses_api_key_when_bearer_token_is_absent() {
     )];
 
     let request = config
-        .build_http_request(
-            &messages,
-            None,
-            Some("test-api-key"),
-            None,
-        )
+        .build_http_request(&messages, None, Some("test-api-key"), None)
         .expect("a valid HTTP request should be built");
 
     assert_eq!(
@@ -1067,7 +1064,8 @@ fn http_request_uses_api_key_when_bearer_token_is_absent() {
             .and_then(|value| value.to_str().ok()),
         Some("test-api-key")
     );
-    assert!(// check to see if authorization is actually None otherwise error out
+    assert!(
+        // check to see if authorization is actually None otherwise error out
         request.headers().get("authorization").is_none(), // if found Some() otherwise None
         "API-key auth should not also set a bearer Authorization header"
     );
@@ -1089,12 +1087,7 @@ fn http_request_trims_trailing_slash_from_endpoint() {
     )];
 
     let request = config
-        .build_http_request(
-            &messages,
-            None,
-            Some("test-api-key"),
-            None,
-        )
+        .build_http_request(&messages, None, Some("test-api-key"), None)
         .expect("a valid HTTP request should be built");
 
     assert_eq!(request.url().path(), "/openai/v1/responses");
@@ -1116,12 +1109,7 @@ fn http_request_sets_json_content_type() {
     )];
 
     let request = config
-        .build_http_request(
-            &messages,
-            None,
-            Some("test-api-key"),
-            None,
-        )
+        .build_http_request(&messages, None, Some("test-api-key"), None)
         .expect("a valid HTTP request should be built");
 
     // `Result::ok()` maps Ok(value) to Some(value) and Err(_) to None, discarding the error.
@@ -1178,21 +1166,16 @@ fn http_request_serializes_the_request_body() {
         .expect("valid messages should map to a request body");
 
     let request = config
-        .build_http_request(
-            &messages,
-            None,
-            Some("test-api-key"),
-            None,
-        )
+        .build_http_request(&messages, None, Some("test-api-key"), None)
         .expect("a valid HTTP request should be built");
 
     let body_bytes = request
         .body()
         .and_then(|body| body.as_bytes())
         .expect("the prepared JSON body should be available as bytes");
-        // from_slcie will tunr the bytes back to JSON value
-    let actual_body: serde_json::Value = serde_json::from_slice(body_bytes)
-        .expect("the prepared request body should be valid JSON");
+    // from_slcie will tunr the bytes back to JSON value
+    let actual_body: serde_json::Value =
+        serde_json::from_slice(body_bytes).expect("the prepared request body should be valid JSON");
 
     assert_eq!(actual_body, expected_body);
 }
@@ -1212,12 +1195,7 @@ fn http_request_propagates_body_mapping_error() {
         None,
     )];
 
-    let result = config.build_http_request(
-        &messages,
-        None,
-        Some("test-api-key"),
-        None,
-    );
+    let result = config.build_http_request(&messages, None, Some("test-api-key"), None);
 
     let error = match result {
         Ok(_) => panic!("a system-role message should not build an Azure request"),
@@ -1232,11 +1210,8 @@ fn http_request_propagates_body_mapping_error() {
 
 #[test]
 fn http_request_rejects_invalid_endpoint_url() {
-    let config = AzureOpenAIConfig::new(
-        "not-a-url".to_string(),
-        "learning-deployment".to_string(),
-    )
-    .expect("a nonempty endpoint should pass configuration validation");
+    let config = AzureOpenAIConfig::new("not-a-url".to_string(), "learning-deployment".to_string())
+        .expect("a nonempty endpoint should pass configuration validation");
 
     let messages = vec![Message::new(
         "user".to_string(),
@@ -1245,12 +1220,7 @@ fn http_request_rejects_invalid_endpoint_url() {
         None,
     )];
 
-    let result = config.build_http_request(
-        &messages,
-        None,
-        Some("test-api-key"),
-        None,
-    );
+    let result = config.build_http_request(&messages, None, Some("test-api-key"), None);
 
     let error = match result {
         Ok(_) => panic!("a request should not be built for an invalid endpoint URL"),
@@ -1278,12 +1248,7 @@ fn http_request_rejects_invalid_api_key_header_value() {
         None,
     )];
 
-    let result = config.build_http_request(
-        &messages,
-        None,
-        Some("test\napi-key"),
-        None,
-    );
+    let result = config.build_http_request(&messages, None, Some("test\napi-key"), None);
 
     let error = match result {
         Ok(_) => panic!("a request should not be built with an invalid API-key header"),
@@ -1303,9 +1268,7 @@ async fn http_request_prefers_stored_token_provider_over_api_key() {
         "learning-deployment".to_string(),
     )
     .expect("valid configuration should be accepted")
-    .with_token_provider(|| async {
-        Ok::<String, String>("test-bearer-token".to_string())
-    });
+    .with_token_provider(|| async { Ok::<String, String>("test-bearer-token".to_string()) });
 
     let messages = vec![Message::new(
         "user".to_string(),
@@ -1315,11 +1278,7 @@ async fn http_request_prefers_stored_token_provider_over_api_key() {
     )];
 
     let request = config
-        .build_http_request_with_token_provider(
-            &messages,
-            None,
-            Some("test-api-key"),
-        )
+        .build_http_request_with_token_provider(&messages, None, Some("test-api-key"))
         .await
         .expect("the stored token provider should build an authenticated request");
 
@@ -1418,14 +1377,15 @@ async fn http_request_rejects_missing_provider_and_api_key() {
 
 #[tokio::test]
 async fn http_request_calls_provider_for_each_request() {
-    use std::sync::{ //allows the counter to be modified safely through shared references, including across threads.
+    use std::sync::{
+        //allows the counter to be modified safely through shared references, including across threads.
         Arc, // allows multiple owners access the same object or a counter
         //Ordering is an enum defining memory-ordering guarantees for atomic operations.
         atomic::{AtomicUsize, Ordering},
     };
 
     let calls = Arc::new(AtomicUsize::new(0));
-    let provider_calls = Arc::clone(&calls);//Creates another owner of the same counter.
+    let provider_calls = Arc::clone(&calls); //Creates another owner of the same counter.
 
     let config = AzureOpenAIConfig::new(
         "https://example.openai.azure.com".to_string(),
@@ -1462,11 +1422,801 @@ async fn http_request_calls_provider_for_each_request() {
 
     assert_eq!(calls.load(Ordering::SeqCst), 2);
     assert_eq!(
-        first.headers().get("authorization").and_then(|v| v.to_str().ok()),
+        first
+            .headers()
+            .get("authorization")
+            .and_then(|v| v.to_str().ok()),
         Some("Bearer token-1")
     );
     assert_eq!(
-        second.headers().get("authorization").and_then(|v| v.to_str().ok()),
+        second
+            .headers()
+            .get("authorization")
+            .and_then(|v| v.to_str().ok()),
         Some("Bearer token-2")
+    );
+}
+
+#[tokio::test]
+async fn http_request_sends_and_returns_local_response() {
+    use std::{
+        io::{BufRead, BufReader, Read, Write},
+        net::TcpListener,
+    };
+
+    let listener = TcpListener::bind("127.0.0.1:0").expect("local test server should bind");
+    let address = listener
+        .local_addr()
+        .expect("local test server should have an address");
+
+    let server = std::thread::spawn(move || {
+        let (stream, _) = listener
+            .accept()
+            .expect("server should receive the HTTP request");
+        let mut reader = BufReader::new(stream);
+
+        let mut request_line = String::new();
+        reader
+            .read_line(&mut request_line)
+            .expect("server should read the request line");
+
+        let mut content_length = 0usize;
+        loop {
+            let mut header = String::new();
+            reader
+                .read_line(&mut header)
+                .expect("server should read request headers");
+
+            if header == "\r\n" {
+                break;
+            }
+
+            if let Some((name, value)) = header.split_once(':') {
+                if name.eq_ignore_ascii_case("content-length") {
+                    content_length = value
+                        .trim()
+                        .parse()
+                        .expect("content-length should be a number");
+                }
+            }
+        }
+
+        let mut request_body = vec![0; content_length];
+        reader
+            .read_exact(&mut request_body)
+            .expect("server should read the complete request body");
+
+        let response_body = r#"{"status":"local-test"}"#;
+        let mut stream = reader.into_inner();
+
+        write!(
+            stream,
+            "HTTP/1.1 200 OK\r\n\
+             Content-Type: application/json\r\n\
+             Content-Length: {}\r\n\
+             Connection: close\r\n\
+             \r\n\
+             {}",
+            response_body.len(),
+            response_body
+        )
+        .expect("server should write its response");
+        stream.flush().expect("server should flush its response");
+
+        request_line
+    });
+
+    let config = AzureOpenAIConfig::new(
+        format!("http://{address}"),
+        "learning-deployment".to_string(),
+    )
+    .expect("local endpoint should be accepted");
+
+    let messages = vec![Message::new(
+        "user".to_string(),
+        vec!["Hello".to_string()],
+        None,
+        None,
+    )];
+
+    let response = config
+        .send_http_request(&messages, None, Some("offline-test-key"))
+        .await
+        .expect("request should reach the local test server");
+
+    let request_line = server.join().expect("server thread should finish");
+    assert_eq!(request_line, "POST /openai/v1/responses HTTP/1.1\r\n");
+    assert_eq!(response.status(), reqwest::StatusCode::OK);
+
+    let body = response
+        .text()
+        .await
+        .expect("response body should be readable");
+    assert_eq!(body, r#"{"status":"local-test"}"#);
+}
+
+#[tokio::test]
+async fn send_http_request_returns_provider_error_before_sending() {
+    let config = AzureOpenAIConfig::new("not-a-url".to_string(), "learning-deployment".to_string())
+        .expect("nonempty configuration should be accepted")
+        .with_token_provider(|| async {
+            Err::<String, String>("test token provider failed".to_string())
+        });
+
+    let messages = vec![Message::new(
+        "user".to_string(),
+        vec!["Hello".to_string()],
+        None,
+        None,
+    )];
+
+    let result = config
+        .send_http_request(&messages, None, Some("offline-test-key"))
+        .await;
+
+    match result {
+        Err(error) => assert_eq!(error, "test token provider failed"),
+        Ok(_) => panic!("a failed provider must not produce a response"),
+    }
+}
+
+#[tokio::test]
+async fn send_http_request_returns_error_when_server_closes() {
+    use std::{
+        io::ErrorKind,
+        net::TcpListener,
+        thread,
+        time::{Duration, Instant},
+    };
+
+    let listener = TcpListener::bind("127.0.0.1:0").expect("local server should bind");
+    let address = listener
+        .local_addr()
+        .expect("server should have an address");
+
+    listener
+        .set_nonblocking(true)
+        .expect("server should use nonblocking accept");
+
+    let server = thread::spawn(move || {
+        // this creates a time watch to the future
+        let deadline = Instant::now() + Duration::from_secs(5);
+
+        loop {
+            match listener.accept() {
+                Ok((stream, _)) => {
+                    drop(stream);
+                    break;
+                }
+                Err(error) if error.kind() == ErrorKind::WouldBlock => {
+                    assert!(Instant::now() < deadline, "client did not connect");
+                    thread::sleep(Duration::from_millis(10));
+                }
+                Err(error) => panic!("server accept failed: {error}"),
+            }
+        }
+    });
+
+    let config = AzureOpenAIConfig::new(
+        format!("http://{address}"),
+        "learning-deployment".to_string(),
+    )
+    .expect("local endpoint should be accepted");
+
+    let messages = vec![Message::new(
+        "user".to_string(),
+        vec!["Hello".to_string()],
+        None,
+        None,
+    )];
+
+    let result = config
+        .send_http_request(&messages, None, Some("offline-test-key"))
+        .await;
+
+    server.join().expect("server should receive the connection");
+
+    match result {
+        Err(error) => assert!(!error.trim().is_empty()),
+        Ok(_) => panic!("a closed connection must not produce a response"),
+    }
+}
+
+#[tokio::test]
+async fn send_http_request_preserves_http_error_response() {
+    use std::{
+        io::{BufRead, BufReader, ErrorKind, Read, Write},
+        net::TcpListener,
+        thread,
+        time::{Duration, Instant},
+    };
+
+    let listener = TcpListener::bind("127.0.0.1:0").expect("local server should bind");
+    let address = listener
+        .local_addr()
+        .expect("server should have an address");
+
+    listener
+        .set_nonblocking(true)
+        .expect("server should use nonblocking accept");
+
+    let server = thread::spawn(move || {
+        let deadline = Instant::now() + Duration::from_secs(5);
+
+        let stream = loop {
+            match listener.accept() {
+                Ok((stream, _)) => break stream,
+                Err(error) if error.kind() == ErrorKind::WouldBlock => {
+                    assert!(Instant::now() < deadline, "client did not connect");
+                    thread::sleep(Duration::from_millis(10));
+                }
+                Err(error) => panic!("server accept failed: {error}"),
+            }
+        };
+
+        stream
+            .set_nonblocking(false)
+            .expect("accepted stream should be blocking");
+        stream
+            .set_read_timeout(Some(Duration::from_secs(5)))
+            .expect("server should have a read timeout");
+
+        let mut reader = BufReader::new(stream);
+        let mut content_length = None;
+
+        loop {
+            let mut line = String::new();
+            let bytes_read = reader
+                .read_line(&mut line)
+                .expect("server should read request headers");
+            assert!(bytes_read > 0, "client closed before headers ended");
+
+            if line == "\r\n" {
+                break;
+            }
+
+            if let Some((name, value)) = line.split_once(':') {
+                if name.eq_ignore_ascii_case("content-length") {
+                    content_length = Some(
+                        value
+                            .trim()
+                            .parse::<usize>()
+                            .expect("content-length should be a number"),
+                    );
+                }
+            }
+        }
+
+        let mut request_body =
+            vec![0; content_length.expect("request should have a content-length")];
+        reader
+            .read_exact(&mut request_body)
+            .expect("server should read the request body");
+
+        let response_body = r#"{"error":{"message":"bad request"}}"#;
+        write!(
+            reader.get_mut(),
+            "HTTP/1.1 400 Bad Request\r\n\
+             Content-Length: {}\r\n\
+             Connection: close\r\n\
+             \r\n\
+             {}",
+            response_body.len(),
+            response_body
+        )
+        .expect("server should write the response");
+        reader.get_mut().flush().expect("server should flush");
+    });
+
+    let config = AzureOpenAIConfig::new(
+        format!("http://{address}"),
+        "learning-deployment".to_string(),
+    )
+    .expect("local endpoint should be accepted");
+
+    let messages = vec![Message::new(
+        "user".to_string(),
+        vec!["Hello".to_string()],
+        None,
+        None,
+    )];
+
+    let result = config
+        .send_http_request(&messages, None, Some("offline-test-key"))
+        .await;
+
+    server.join().expect("local server should finish");
+
+    let response = result.expect("HTTP 400 is still a received response");
+    assert_eq!(response.status(), reqwest::StatusCode::BAD_REQUEST);
+    assert_eq!(
+        response.text().await.expect("body should be readable"),
+        r#"{"error":{"message":"bad request"}}"#
+    );
+}
+
+#[tokio::test]
+async fn get_chat_response_rejects_http_error_before_parsing() {
+    use std::{
+        io::{BufRead, BufReader, ErrorKind, Read, Write},
+        net::TcpListener,
+        thread,
+        time::{Duration, Instant},
+    };
+
+    let listener = TcpListener::bind("127.0.0.1:0").expect("local server should bind");
+    let address = listener
+        .local_addr()
+        .expect("server should have an address");
+
+    listener
+        .set_nonblocking(true)
+        .expect("server should use nonblocking accept");
+
+    let server = thread::spawn(move || {
+        let deadline = Instant::now() + Duration::from_secs(5);
+
+        let stream = loop {
+            match listener.accept() {
+                Ok((stream, _)) => break stream,
+                Err(error) if error.kind() == ErrorKind::WouldBlock => {
+                    assert!(Instant::now() < deadline, "client did not connect");
+                    thread::sleep(Duration::from_millis(10));
+                }
+                Err(error) => panic!("server accept failed: {error}"),
+            }
+        };
+
+        stream
+            .set_nonblocking(false)
+            .expect("accepted stream should be blocking");
+        stream
+            .set_read_timeout(Some(Duration::from_secs(5)))
+            .expect("server should have a read timeout");
+
+        let mut reader = BufReader::new(stream);
+        let mut content_length = None;
+
+        loop {
+            let mut line = String::new();
+            let bytes_read = reader
+                .read_line(&mut line)
+                .expect("server should read request headers");
+            assert!(bytes_read > 0, "client closed before headers ended");
+
+            if line == "\r\n" {
+                break;
+            }
+
+            if let Some((name, value)) = line.split_once(':') {
+                if name.eq_ignore_ascii_case("content-length") {
+                    content_length = Some(
+                        value
+                            .trim()
+                            .parse::<usize>()
+                            .expect("content-length should be a number"),
+                    );
+                }
+            }
+        }
+
+        let mut request_body =
+            vec![0; content_length.expect("request should have a content-length")];
+        reader
+            .read_exact(&mut request_body)
+            .expect("server should read the request body");
+
+        let response_body =
+            r#"{"id":"response-should-not-succeed","status":"completed","output":[]}"#;
+
+        write!(
+            reader.get_mut(),
+            "HTTP/1.1 400 Bad Request\r\n\
+             Content-Length: {}\r\n\
+             Connection: close\r\n\
+             \r\n\
+             {}",
+            response_body.len(),
+            response_body
+        )
+        .expect("server should write the response");
+        reader.get_mut().flush().expect("server should flush");
+    });
+
+    let config = AzureOpenAIConfig::new(
+        format!("http://{address}"),
+        "learning-deployment".to_string(),
+    )
+    .expect("local endpoint should be accepted");
+
+    let messages = vec![Message::new(
+        "user".to_string(),
+        vec!["Hello".to_string()],
+        None,
+        None,
+    )];
+
+    let result = config
+        .get_chat_response(&messages, None, Some("offline-test-key"))
+        .await;
+
+    server.join().expect("local server should finish");
+
+    match result {
+        Err(error) => assert!(
+            error.contains("400"),
+            "error should include the HTTP status, got: {error}"
+        ),
+        Ok(_) => panic!("HTTP 400 must not become a successful model response"),
+    }
+}
+
+
+#[tokio::test]
+async fn get_chat_response_maps_successful_http_response() {
+    use std::{
+        io::{BufRead, BufReader, ErrorKind, Read, Write},
+        net::TcpListener,
+        thread,
+        time::{Duration, Instant},
+    };
+
+    let listener =
+        TcpListener::bind("127.0.0.1:0").expect("local server should bind");
+    let address = listener.local_addr().expect("server should have an address");
+
+    listener
+        .set_nonblocking(true)
+        .expect("server should use nonblocking accept");
+
+    let server = thread::spawn(move || {
+        let deadline = Instant::now() + Duration::from_secs(5);
+
+        let stream = loop {
+            match listener.accept() {
+                Ok((stream, _)) => break stream,
+                Err(error) if error.kind() == ErrorKind::WouldBlock => {
+                    assert!(Instant::now() < deadline, "client did not connect");
+                    thread::sleep(Duration::from_millis(10));
+                }
+                Err(error) => panic!("server accept failed: {error}"),
+            }
+        };
+
+        stream
+            .set_nonblocking(false)
+            .expect("accepted stream should be blocking");
+        stream
+            .set_read_timeout(Some(Duration::from_secs(5)))
+            .expect("server should have a read timeout");
+
+        let mut reader = BufReader::new(stream);
+        let mut content_length = None;
+
+        loop {
+            let mut line = String::new();
+            let bytes_read = reader
+                .read_line(&mut line)
+                .expect("server should read request headers");
+            assert!(bytes_read > 0, "client closed before headers ended");
+
+            if line == "\r\n" {
+                break;
+            }
+
+            if let Some((name, value)) = line.split_once(':') {
+                if name.eq_ignore_ascii_case("content-length") {
+                    content_length = Some(
+                        value
+                            .trim()
+                            .parse::<usize>()
+                            .expect("content-length should be a number"),
+                    );
+                }
+            }
+        }
+
+        let mut request_body = vec![
+            0;
+            content_length.expect("request should have a content-length")
+        ];
+        reader
+            .read_exact(&mut request_body)
+            .expect("server should read the request body");
+
+        let response_body = r#"{
+            "id": "resp_local_123",
+            "status": "completed",
+            "output": [{
+                "type": "message",
+                "id": "msg_local_123",
+                "role": "assistant",
+                "content": [{
+                    "type": "output_text",
+                    "text": "Hello from the local server",
+                    "annotations": []
+                }]
+            }]
+        }"#;
+
+        write!(
+            reader.get_mut(),
+            "HTTP/1.1 200 OK\r\n\
+             Content-Type: application/json\r\n\
+             Content-Length: {}\r\n\
+             Connection: close\r\n\
+             \r\n\
+             {}",
+            response_body.len(),
+            response_body
+        )
+        .expect("server should write the response");
+        reader.get_mut().flush().expect("server should flush");
+    });
+
+    let config = AzureOpenAIConfig::new(
+        format!("http://{address}"),
+        "learning-deployment".to_string(),
+    )
+    .expect("local endpoint should be accepted");
+
+    let messages = vec![Message::new(
+        "user".to_string(),
+        vec!["Hello".to_string()],
+        None,
+        None,
+    )];
+
+    let result = config
+        .get_chat_response(&messages, None, Some("offline-test-key"))
+        .await;
+
+    server.join().expect("local server should finish");
+
+    let response = result.expect("HTTP 200 with valid JSON should succeed");
+    assert_eq!(response.response_id(), Some("resp_local_123"));
+    assert_eq!(response.text(), "Hello from the local server");
+}
+
+
+#[tokio::test]
+async fn get_chat_response_propagates_json_parse_error() {
+    use std::{
+        io::{BufRead, BufReader, ErrorKind, Read, Write},
+        net::TcpListener,
+        thread,
+        time::{Duration, Instant},
+    };
+
+    let response_body = "{";
+    let expected_error = serde_json::from_str::<serde_json::Value>(response_body)
+        .expect_err("the test body should be invalid JSON")
+        .to_string();
+
+    let listener =
+        TcpListener::bind("127.0.0.1:0").expect("local server should bind");
+    let address = listener.local_addr().expect("server should have an address");
+
+    listener
+        .set_nonblocking(true)
+        .expect("server should use nonblocking accept");
+
+    let server = thread::spawn(move || {
+        let deadline = Instant::now() + Duration::from_secs(5);
+
+        let stream = loop {
+            match listener.accept() {
+                Ok((stream, _)) => break stream,
+                Err(error) if error.kind() == ErrorKind::WouldBlock => {
+                    assert!(Instant::now() < deadline, "client did not connect");
+                    thread::sleep(Duration::from_millis(10));
+                }
+                Err(error) => panic!("server accept failed: {error}"),
+            }
+        };
+
+        stream
+            .set_nonblocking(false)
+            .expect("accepted stream should be blocking");
+        stream
+            .set_read_timeout(Some(Duration::from_secs(5)))
+            .expect("server should have a read timeout");
+
+        let mut reader = BufReader::new(stream);
+        let mut content_length = None;
+
+        loop {
+            let mut line = String::new();
+            let bytes_read = reader
+                .read_line(&mut line)
+                .expect("server should read request headers");
+            assert!(bytes_read > 0, "client closed before headers ended");
+
+            if line == "\r\n" {
+                break;
+            }
+
+            if let Some((name, value)) = line.split_once(':') {
+                if name.eq_ignore_ascii_case("content-length") {
+                    content_length = Some(
+                        value
+                            .trim()
+                            .parse::<usize>()
+                            .expect("content-length should be a number"),
+                    );
+                }
+            }
+        }
+
+        let mut request_body = vec![
+            0;
+            content_length.expect("request should have a content-length")
+        ];
+        reader
+            .read_exact(&mut request_body)
+            .expect("server should read the request body");
+
+        write!(
+            reader.get_mut(),
+            "HTTP/1.1 200 OK\r\n\
+             Content-Type: application/json\r\n\
+             Content-Length: {}\r\n\
+             Connection: close\r\n\
+             \r\n\
+             {}",
+            response_body.len(),
+            response_body
+        )
+        .expect("server should write the response");
+        reader.get_mut().flush().expect("server should flush");
+    });
+
+    let config = AzureOpenAIConfig::new(
+        format!("http://{address}"),
+        "learning-deployment".to_string(),
+    )
+    .expect("local endpoint should be accepted");
+
+    let messages = vec![Message::new(
+        "user".to_string(),
+        vec!["Hello".to_string()],
+        None,
+        None,
+    )];
+
+    let result = config
+        .get_chat_response(&messages, None, Some("offline-test-key"))
+        .await;
+
+    server.join().expect("local server should finish");
+
+    let error = result.expect_err("malformed JSON must not become an answer");
+    assert_eq!(error, expected_error, "the JSON parse error should be preserved");
+}
+
+#[tokio::test]
+async fn get_chat_response_propagates_provider_failure() {
+    use std::{
+        io::{BufRead, BufReader, ErrorKind, Read, Write},
+        net::TcpListener,
+        thread,
+        time::{Duration, Instant},
+    };
+
+    let listener =
+        TcpListener::bind("127.0.0.1:0").expect("local server should bind");
+    let address = listener.local_addr().expect("server should have an address");
+
+    listener
+        .set_nonblocking(true)
+        .expect("server should use nonblocking accept");
+
+    let server = thread::spawn(move || {
+        let deadline = Instant::now() + Duration::from_secs(5);
+
+        let stream = loop {
+            match listener.accept() {
+                Ok((stream, _)) => break stream,
+                Err(error) if error.kind() == ErrorKind::WouldBlock => {
+                    assert!(Instant::now() < deadline, "client did not connect");
+                    thread::sleep(Duration::from_millis(10));
+                }
+                Err(error) => panic!("server accept failed: {error}"),
+            }
+        };
+
+        stream
+            .set_nonblocking(false)
+            .expect("accepted stream should be blocking");
+        stream
+            .set_read_timeout(Some(Duration::from_secs(5)))
+            .expect("server should have a read timeout");
+
+        let mut reader = BufReader::new(stream);
+        let mut content_length = None;
+
+        loop {
+            let mut line = String::new();
+            let bytes_read = reader
+                .read_line(&mut line)
+                .expect("server should read request headers");
+            assert!(bytes_read > 0, "client closed before headers ended");
+
+            if line == "\r\n" {
+                break;
+            }
+
+            if let Some((name, value)) = line.split_once(':') {
+                if name.eq_ignore_ascii_case("content-length") {
+                    content_length = Some(
+                        value
+                            .trim()
+                            .parse::<usize>()
+                            .expect("content-length should be a number"),
+                    );
+                }
+            }
+        }
+
+        let mut request_body = vec![
+            0;
+            content_length.expect("request should have a content-length")
+        ];
+        reader
+            .read_exact(&mut request_body)
+            .expect("server should read the request body");
+
+        let response_body = r#"{
+            "id": "resp_failed",
+            "status": "failed",
+            "error": {
+                "code": "server_error",
+                "message": "The provider failed"
+            },
+            "output": []
+        }"#;
+
+        write!(
+            reader.get_mut(),
+            "HTTP/1.1 200 OK\r\n\
+             Content-Type: application/json\r\n\
+             Content-Length: {}\r\n\
+             Connection: close\r\n\
+             \r\n\
+             {}",
+            response_body.len(),
+            response_body
+        )
+        .expect("server should write the response");
+        reader.get_mut().flush().expect("server should flush");
+    });
+
+    let config = AzureOpenAIConfig::new(
+        format!("http://{address}"),
+        "learning-deployment".to_string(),
+    )
+    .expect("local endpoint should be accepted");
+
+    let messages = vec![Message::new(
+        "user".to_string(),
+        vec!["Hello".to_string()],
+        None,
+        None,
+    )];
+
+    let result = config
+        .get_chat_response(&messages, None, Some("offline-test-key"))
+        .await;
+
+    server.join().expect("local server should finish");
+
+    let error = result.expect_err("a failed provider response must not be an answer");
+    assert!(
+        error.contains("server_error"),
+        "the provider code should be preserved, got: {error}"
+    );
+    assert!(
+        error.contains("The provider failed"),
+        "the provider message should be preserved, got: {error}"
     );
 }

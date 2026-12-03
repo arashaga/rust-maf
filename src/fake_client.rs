@@ -1,18 +1,22 @@
-use crate::types::{ChatResponse, Message};
 use crate::clients::{ChatClient, ClientError};
+use crate::types::{ChatResponse, Message};
 
 pub struct FakeChatClient {
     reply: String,
 }
 
-impl  FakeChatClient {
+impl FakeChatClient {
     pub fn new(reply: String) -> Self {
         Self { reply }
     }
 }
 
 impl ChatClient for FakeChatClient {
-        async fn get_response(&self, _messages: &[Message], _instructions: Option<&str>) -> Result<ChatResponse, ClientError> {
+    async fn get_response(
+        &self,
+        _messages: &[Message],
+        _instructions: Option<&str>,
+    ) -> Result<ChatResponse, ClientError> {
         Ok(ChatResponse::new(vec![Message::new(
             "assistant".to_string(),
             vec![self.reply.clone()],
@@ -22,10 +26,14 @@ impl ChatClient for FakeChatClient {
     }
 }
 
-pub(crate)struct FailingClient;
+pub(crate) struct FailingClient;
 
 impl ChatClient for FailingClient {
-     async fn get_response(&self, _messages: &[Message], _instructions: Option<&str>) -> Result<ChatResponse, ClientError> {
+    async fn get_response(
+        &self,
+        _messages: &[Message],
+        _instructions: Option<&str>,
+    ) -> Result<ChatResponse, ClientError> {
         Err(ClientError::Unavailable)
     }
 }

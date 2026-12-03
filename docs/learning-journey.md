@@ -6,10 +6,9 @@ computer can continue without access to earlier chats.
 
 ## Resume here
 
-- Last completed section: **5.5, offline prepared Azure request construction**,
-  completed 17 November 2026. At that checkpoint, all 42 request/response tests
-  and the full project suite (138 tests) passed. Existing compiler warnings
-  remain.
+- Last completed section: **5.7, HTTP sending and response handling**,
+  completed 3 December 2026. The transport is verified with local loopback
+  tests; no request has been sent to Azure.
 - **5.6.1 verified (18 November 2026):** the learner removed `.ok()` from
   the provider branch, preserving the builder's `Result` and fixing E0308.
   `cargo test --locked --offline --test azure_openai_request` passes all 43
@@ -41,27 +40,77 @@ computer can continue without access to earlier chats.
   called when stored; two offline request builds call it twice and use
   `token-1` and `token-2` respectively. The test uses an `Arc`-shared
   `AtomicUsize` and `move` closures to track calls.
-- **Resume after 5.6.5:** review whether the offline provider subset is ready
-  for the 5.6 checkpoint, run regression tests before marking it complete, and
-  update this journey and the local book if available. Then give the learner
-  explicit Git review, add, commit, and push commands without staging or
-  committing automatically. Section 5.6 remains in progress until verified.
-  Do not edit production code or tests for the learner.
-- Proposed next milestones: 5.7 implements request sending and response/error
-  handling with deterministic offline tests; 5.8 is an opt-in live Azure
-  OpenAI smoke test after those checks. These numbers are a plan, not completed
-  sections. Live use requires a deployment, endpoint and securely supplied
-  credential; never commit or paste secrets. No live call is made without the
-  learner's consent.
-- On the new PC the ignored `learning-book` files are absent, so the book
-  cannot yet be updated here; this tracked journey is the portable record.
+- **5.6 checkpoint verified (2 December 2026):** `cargo test --locked
+  --offline` passes the full suite: 143 tests (74 library, 9 public API,
+  8 async basics, 3 Azure config, 47 Azure request/response, 2 session
+  serialization). Existing compiler warnings remain. The local learning book
+  is available and updated for this checkpoint. No HTTP request was sent.
+- **5.7.1 verified (3 December 2026):** the learner implemented
+  `send_http_request` and
+  `cargo test --locked --offline --test azure_openai_request
+  http_request_sends_and_returns_local_response -- --exact` passes (one test,
+  47 filtered out). The test sends a POST to a local loopback server and
+  checks the request line, status, and response body. The method awaits the
+  existing authentication/request builder, executes the request through
+  reqwest, and maps transport errors to strings. No Azure service was contacted.
+- **5.7.2 verified (3 December 2026):** the learner added
+  `send_http_request_returns_provider_error_before_sending`. The exact focused
+  test passes (one passed, 48 filtered out). With a failing provider, a dummy
+  API key, and the malformed endpoint `not-a-url`, the sender returns the
+  original provider error before URL validation or any network request.
+- **5.7.3 verified (3 December 2026):** the exact focused test
+  `send_http_request_returns_error_when_server_closes` passes (one passed,
+  49 filtered out). A local server accepts and closes a connection without
+  an HTTP response; the sender returns a nonempty transport error.
+- **5.7.4 verified (3 December 2026):** the exact focused test
+  `send_http_request_preserves_http_error_response` passes (one passed,
+  50 filtered out). A loopback server returns HTTP 400; the low-level sender
+  returns the raw response and preserves its status and body. This means
+  HTTP was received, not that the model operation succeeded.
+- **5.7.5 verified (3 December 2026):** the exact focused test
+  `get_chat_response_rejects_http_error_before_parsing` passes (one passed,
+  51 filtered out). The learner implemented `get_chat_response`, which calls
+  the raw sender, rejects non-success HTTP statuses, parses successful bodies
+  as JSON, and calls the existing response mapper. The local server's HTTP
+  400 body deliberately resembles successful JSON, so the test verifies the
+  status is rejected rather than being mapped as a successful response.
+  Error strings are a Rust subset, not full Python SDK exception parity.
+- **5.7.6 verified (3 December 2026):** the exact focused test
+  `get_chat_response_maps_successful_http_response` passes (one passed,
+  52 filtered out). A local HTTP 200 response contains a valid provider JSON
+  message; `get_chat_response` returns the expected assistant text and
+  response ID after reading, decoding, and mapping it. No Azure service was
+  contacted.
+- **5.7.7 verified (3 December 2026):** the exact focused test
+  `get_chat_response_propagates_json_parse_error` passes (one passed,
+  53 filtered out). A local server sends HTTP 200 with the incomplete JSON
+  body `{`; the higher-level method returns the JSON parser's error string
+  rather than an answer. No Azure service was contacted.
+- **5.7.8 verified (3 December 2026):** the exact focused test
+  `get_chat_response_propagates_provider_failure` passes (one passed,
+  54 filtered out). With HTTP 200 and valid JSON reporting provider status
+  `failed`, the higher-level method preserves the mapper's error code and
+  message rather than returning an answer.
+- **5.7 checkpoint verified (3 December 2026):** `cargo test --locked
+  --offline` passes all 151 tests: 74 library, 9 public API, 8 async basics,
+  3 Azure config, 55 Azure request/response, and 2 session serialization.
+  Existing compiler warnings remain. The local book is updated; it is ignored
+  and does not travel in a Git push. No live call has been made.
+- **Resume at 5.8.1:** give one learner-pasted, `#[ignore]` live Azure OpenAI
+  smoke test that reads `AZURE_OPENAI_ENDPOINT`, `AZURE_OPENAI_CHAT_MODEL`,
+  and `AZURE_OPENAI_API_KEY` from the process environment; reject non-HTTPS
+  endpoints before using the key. It checks a simple text response and ID.
+  First compile and confirm it is ignored without contacting Azure. A later
+  explicit learner opt-in is required before any potentially billable live
+  call; do not request, print, or commit secrets. This first test covers API
+  keys, not live Entra authentication. It is not yet pasted or verified.
 - The learner selected direct HTTP with `reqwest` instead of an
   OpenAI-compatible SDK on 16 November 2026, and chose API-key and Entra ID
   authentication. Python defines `AzureTokenProvider` as a `Callable` type
   alias, not a trait; the chosen Rust subset stores an async callback. The local
-  book now explains this choice, the trait alternative, and the upcoming Rust
-  syntax and type-storage concepts. No live call has been made. Earlier
-  exercises and the class/data map are recorded below and in
+  book explains this choice, the trait alternative, and Rust syntax and
+  type-storage concepts. No live call has been made. Earlier exercises and the
+  class/data map are recorded below and in
   `docs/rust-maf-map.md`.
 - **5.5.1 verified (17 November 2026):** the learner added reqwest with
   its JSON feature and pasted
@@ -152,10 +201,9 @@ computer can continue without access to earlier chats.
   content, metadata, or JSON parity. No changes have been staged, committed,
   or pushed by the coach.
 - Section 5.1 was read-only source inspection and contract planning. Since
-  then, the learner has added explicit configuration and offline request and
-  response mappers and a request builder that prepares, but does not send,
-  HTTP requests. Chapter 5 is still in progress; there is no network-sending
-  transport, provider SDK, Azure resource, real credential, or live call.
+  then, the learner has added configuration, request and response mappers, and
+  a sender verified against a local server. Chapter 5 is still in progress;
+  no provider SDK, Azure resource, real credential, or live call has been used.
 - **5.2.1 verified (13 November 2026):** `cargo test --test
   azure_openai_config` passes the single config_rejects_empty_deployment test.
   The learner created `src/azure_openai.rs` with AzureOpenAIConfig owning

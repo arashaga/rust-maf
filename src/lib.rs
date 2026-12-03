@@ -1,12 +1,12 @@
-mod types;
+mod agent;
+mod azure_openai;
 mod clients;
 mod fake_client;
-mod agent;
 mod sessions;
-mod azure_openai;
+mod types;
 pub use agent::Agent;
+pub use azure_openai::{AzureOpenAIConfig, AzureOpenAIConfigError, AzureOpenAIRequestError};
 pub use clients::{ChatClient, ClientError};
 pub use fake_client::FakeChatClient;
 pub use sessions::AgentSession;
-pub use types::{ChatResponse, Content,Message,Annotation};
-pub use azure_openai::{AzureOpenAIConfig, AzureOpenAIConfigError, AzureOpenAIRequestError};
+pub use types::{Annotation, ChatResponse, Content, Message};

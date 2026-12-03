@@ -8,11 +8,12 @@ async fn main() {
     let response = agent.run("Hello from user", &mut session).await;
     match response {
         Ok(resp) => println!("{}", resp.text()),
-        Err(ClientError::Unavailable) => eprintln!("The client is unavailable. Please try again later."),
+        Err(ClientError::Unavailable) => {
+            eprintln!("The client is unavailable. Please try again later.")
+        }
         Err(ClientError::EmptyInput) => {
             eprintln!("Please enter a message.")
         }
-    
     }
     println!("Coversation History:");
     for message in session.history() {
@@ -22,12 +23,14 @@ async fn main() {
     let response2 = agent.run("How are you?", &mut session).await;
     match response2 {
         Ok(resp) => println!("{}", resp.text()),
-        Err(ClientError::Unavailable) => eprintln!("The client is unavailable. Please try again later."),
+        Err(ClientError::Unavailable) => {
+            eprintln!("The client is unavailable. Please try again later.")
+        }
         Err(ClientError::EmptyInput) => {
             eprintln!("Please enter a message.")
         }
     }
-        println!("Coversation History:");
+    println!("Coversation History:");
     for message in session.history() {
         println!("{}: {}", message.role(), message.text());
     }

@@ -1,6 +1,6 @@
-use crate::types::{Message};
-use uuid::Uuid;
+use crate::types::Message;
 use serde::{Deserialize, Serialize};
+use uuid::Uuid;
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct AgentSession {
@@ -18,7 +18,7 @@ impl AgentSession {
 
     pub fn history(&self) -> &[Message] {
         &self.history
-    }   
+    }
 
     pub(crate) fn replace_history(&mut self, messages: Vec<Message>) {
         self.history = messages;
@@ -37,11 +37,7 @@ impl AgentSession {
         // Restore a session from JSON.
         serde_json::from_str(json)
     }
-
 }
-
-
-
 
 #[cfg(test)]
 #[path = "sessions_test.rs"]

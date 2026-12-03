@@ -8,10 +8,7 @@ fn config_rejects_empty_deployment() {
     );
 
     assert!(
-        matches!(
-            result,
-            Err(AzureOpenAIConfigError::EmptyDeployment)
-        ),
+        matches!(result, Err(AzureOpenAIConfigError::EmptyDeployment)),
         "an empty deployment name must be rejected"
     );
 }
@@ -24,25 +21,16 @@ fn config_preserves_valid_settings() {
     )
     .expect("valid settings should be accepted");
 
-    assert_eq!(
-        config.endpoint(),
-        "https://example.openai.azure.com"
-    );
+    assert_eq!(config.endpoint(), "https://example.openai.azure.com");
     assert_eq!(config.deployment(), "learning-deployment");
 }
 
 #[test]
 fn config_rejects_empty_endpoint() {
-    let result = AzureOpenAIConfig::new(
-        String::new(),
-        "learning-deployment".to_string(),
-    );
+    let result = AzureOpenAIConfig::new(String::new(), "learning-deployment".to_string());
 
     assert!(
-        matches!(
-            result,
-            Err(AzureOpenAIConfigError::EmptyEndpoint)
-        ),
+        matches!(result, Err(AzureOpenAIConfigError::EmptyEndpoint)),
         "an empty endpoint must be rejected"
     );
 }

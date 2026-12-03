@@ -1,8 +1,7 @@
 use serde_json::json;
 
 use super::AgentSession;
-use crate::types::{Message, Content};
-
+use crate::types::{Content, Message};
 
 #[test]
 fn new_session_has_empty_history() {
@@ -14,12 +13,12 @@ fn new_session_has_empty_history() {
 fn session_can_replace_history() {
     let mut session = AgentSession::new();
     let messages = vec![Message::new(
-            "user".to_string(),
-            vec!["Hi".to_string()],
-            None,
-            None,
+        "user".to_string(),
+        vec!["Hi".to_string()],
+        None,
+        None,
     )];
-    
+
     session.replace_history(messages.clone());
     assert_eq!(session.history().len(), 1);
     assert_eq!(session.history()[0].role(), "user");
@@ -27,7 +26,7 @@ fn session_can_replace_history() {
 }
 
 #[test]
-fn session_json_round_trip_preserves_id(){
+fn session_json_round_trip_preserves_id() {
     let original = AgentSession::new();
     let json = serde_json::to_string(&original).expect("session should serialize");
     println!("{}", json);
@@ -39,18 +38,14 @@ fn session_json_round_trip_preserves_id(){
 #[test]
 fn session_json_round_trip_preserves_messages() {
     let mut session = AgentSession::new();
-    let messages = vec![Message::new(
-        "user".to_string(),
-        vec!["Hello".to_string(), "there".to_string()],
-        Some("Learner".to_string()),
-        Some("message-1".to_string()),
-    ),
-    Message::new(
-        "assistant".to_string(),
-        vec!["Hi".to_string()],
-        None,
-        None,
-    )
+    let messages = vec![
+        Message::new(
+            "user".to_string(),
+            vec!["Hello".to_string(), "there".to_string()],
+            Some("Learner".to_string()),
+            Some("message-1".to_string()),
+        ),
+        Message::new("assistant".to_string(), vec!["Hi".to_string()], None, None),
     ];
     session.replace_history(messages.clone());
 
@@ -76,24 +71,24 @@ fn session_json_round_trip_preserves_messages() {
 #[test]
 fn session_json_round_trip_preserves_empty_content() {
     let mut session = AgentSession::new();
-    let messages = vec![Message::new(
-        "user".to_string(),
-        vec![],
-        None,
-        None,
-    ), Message::new(
-        "assistant".to_string(),
-        vec!["".to_string()],
-        None,
-        None,
-    )];
+    let messages = vec![
+        Message::new("user".to_string(), vec![], None, None),
+        Message::new("assistant".to_string(), vec!["".to_string()], None, None),
+    ];
     session.replace_history(messages.clone());
 
     let json = serde_json::to_string(&session).expect("session should serialize");
     println!("{}", json);
     let restore: AgentSession = serde_json::from_str(&json).expect("session should deserialize");
     // print the content as a vec
-    println!("{:?}", restore.history().iter().map(|m| m.contents()).collect::<Vec<_>>());
+    println!(
+        "{:?}",
+        restore
+            .history()
+            .iter()
+            .map(|m| m.contents())
+            .collect::<Vec<_>>()
+    );
     assert_eq!(restore.history().len(), 2);
     assert_eq!(restore.history()[0].role(), "user");
     assert_eq!(restore.history()[0].text(), "");
@@ -127,7 +122,7 @@ fn session_rejects_missing_required_fields() {
 }
 
 #[test]
-fn session_rejects_numeric_id(){
+fn session_rejects_numeric_id() {
     let json = r#"{
         "id": 123,
         "history": []
@@ -139,24 +134,21 @@ fn session_rejects_numeric_id(){
 }
 
 #[test]
-fn session_rejects_history_that_is_not_an_array(){
+fn session_rejects_history_that_is_not_an_array() {
     let json = json!({
         "id": "valid-id",
         "history": "not-an-array"
-    }).to_string();
+    })
+    .to_string();
 
     let result = serde_json::from_str::<AgentSession>(&json);
 
     assert!(result.is_err());
 }
 
-
 #[test]
 fn session_json_round_trip_preserves_function_result() {
-    let content = Content::from_function_result(
-        "c1".to_string(),
-        "Found three pages".to_string(),
-    );
+    let content = Content::from_function_result("c1".to_string(), "Found three pages".to_string());
 
     let messages = vec![Message::from_contents(
         "tool".to_string(),
@@ -211,25 +203,22 @@ fn session_json_round_trip_preserves_reasoning_content() {
         ]
     });
 
-    let message: Message = serde_json::from_value(original.clone())
-        .expect("message should deserialize");
+    let message: Message =
+        serde_json::from_value(original.clone()).expect("message should deserialize");
 
     let mut session = AgentSession::new();
     session.replace_history(vec![message]);
 
-    let saved = session.to_json()
-        .expect("session should serialize");
-    let restored = AgentSession::from_json(&saved)
-        .expect("session should deserialize");
+    let saved = session.to_json().expect("session should serialize");
+    let restored = AgentSession::from_json(&saved).expect("session should deserialize");
 
     assert_eq!(restored.id(), session.id());
     assert_eq!(restored.history().len(), 1);
     assert_eq!(restored.history()[0].role(), "assistant");
     assert_eq!(restored.history()[0].text(), "Choose option A.");
 
-    let restored_contents =
-        serde_json::to_value(restored.history()[0].contents())
-            .expect("restored contents should serialize");
+    let restored_contents = serde_json::to_value(restored.history()[0].contents())
+        .expect("restored contents should serialize");
 
     assert_eq!(restored_contents, original["contents"]);
 }
@@ -249,23 +238,20 @@ fn session_json_round_trip_preserves_citation_annotation() {
         }]
     });
 
-    let message: Message = serde_json::from_value(original.clone())
-        .expect("annotated message should deserialize");
+    let message: Message =
+        serde_json::from_value(original.clone()).expect("annotated message should deserialize");
 
     let mut session = AgentSession::new();
     session.replace_history(vec![message]);
 
-    let saved = session.to_json()
-        .expect("session should serialize");
-    let restored = AgentSession::from_json(&saved)
-        .expect("session should deserialize");
+    let saved = session.to_json().expect("session should serialize");
+    let restored = AgentSession::from_json(&saved).expect("session should deserialize");
 
     assert_eq!(restored.id(), session.id());
     assert_eq!(restored.history()[0].text(), "Rust source");
 
-    let restored_contents =
-        serde_json::to_value(restored.history()[0].contents())
-            .expect("restored contents should serialize");
+    let restored_contents = serde_json::to_value(restored.history()[0].contents())
+        .expect("restored contents should serialize");
 
     assert_eq!(restored_contents, original["contents"]);
 }

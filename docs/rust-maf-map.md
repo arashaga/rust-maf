@@ -10,8 +10,9 @@ diagrams below are rendered in VS Code's Markdown preview and on GitHub.
 **Agent runs a turn. Session remembers turns. Message is one turn. Content is
 what a turn contains. ChatClient is the model-call boundary.**
 
-The Azure code maps request/response data offline and can construct a
-`reqwest::Request`. It does not send the request or implement `ChatClient`.
+The Azure code maps request/response data and can build and send a
+`reqwest::Request`. Sending has been tested only against a local loopback
+server; the Azure adapter does not implement `ChatClient`.
 
 ## Main types and relationships
 
@@ -97,6 +98,8 @@ class AzureOpenAIConfig {
   +deployment()
   +build_request_body(messages, instructions)
   +build_http_request(messages, instructions, api_key, bearer_token)
+  +build_http_request_with_token_provider(messages, instructions, api_key)
+  +send_http_request(messages, instructions, api_key)
   +parse_response(response)
 }
 
@@ -252,8 +255,8 @@ The builder currently handles this deliberate first subset:
 | Unsupported content or nonempty citation annotations | Explicit request error |
 
 Every mapped message also has `"type": "message"` and its `role`. The
-configured deployment becomes the top-level `"model"`. The endpoint is kept
-for future transport and is **not** part of the JSON body.
+configured deployment becomes the top-level `"model"`. The endpoint is used
+to build the request URL and is **not** part of the JSON body.
 
 The configuration constructor rejects exactly empty endpoint or deployment
 strings using `AzureOpenAIConfigError`. It does not validate whitespace or
@@ -279,13 +282,29 @@ that reqwest rejects a nonempty malformed URL; all 41 request tests pass. The
 `http_request_rejects_invalid_api_key_header_value` test confirms reqwest
 rejects an invalid header value. At the 5.5 checkpoint, all 42 request tests
 and all 138 project tests passed, completing the offline request-builder
-subset. Section 5.6.1 verifies the stored-provider path: the setter saves the
-callback without calling it, and the async wrapper awaits it and delegates
-to the synchronous builder. All 43 Azure request and response tests pass;
-the provider's bearer token wins over the API key. Next, 5.6.2 will test
-that a provider error is propagated rather than triggering API-key fallback.
-Python's `AzureTokenProvider` is a `Callable` type alias, not a trait; the
-book explains why this Rust subset chose a stored async callback.
+subset. Section 5.6 is complete: the stored callback takes precedence over
+an API key, provider errors propagate without fallback, API-key-only auth
+works when no callback is configured, missing credentials return an error,
+and each request calls the provider afresh. At the 5.6 checkpoint, all 47
+Azure request/response tests and all 143 project tests passed. Python's
+`AzureTokenProvider` is a `Callable` alias, not a trait.
+Section 5.7.1 adds `send_http_request`: its focused test passes after sending
+one request to a local loopback server. It returns a raw `reqwest::Response`
+and maps transport failures to strings; HTTP status handling and response
+parsing remain separate work. Section 5.7.2 verifies that a token-provider
+failure is propagated through the send method before URL validation or
+sending. Section 5.7.3 verifies a transport error when a local server closes
+without sending an HTTP response. Section 5.7.4 verifies that the raw sender
+preserves a received HTTP 400 status and body; this is not a successful model
+response. Section 5.7.5 verifies that `get_chat_response` rejects an HTTP 400
+even when its body resembles a successful model response. Section 5.7.6
+verifies that a successful HTTP response passes through JSON parsing and the
+response mapper, preserving the assistant text and response ID. Section 5.7.7
+verifies that malformed JSON after HTTP 200 returns the JSON parse error.
+Section 5.7.8 verifies that provider failure code and message reach the caller
+through the mapper. At the 5.7 checkpoint all 151 project tests pass offline.
+Next, 5.8 prepares an explicitly ignored Azure live smoke test; no live call
+has been made.
 The separate parser reads a provider response JSON value.
 
 ### Mapping a response
@@ -313,7 +332,9 @@ currently `String` values.
 
 `ClientError` belongs to the agent/client boundary. `AzureOpenAIRequestError`
 belongs to request mapping; response mapping currently returns a `String`.
-No network error mapping exists yet.
+The sender converts reqwest transport errors to strings, and the local
+connection-closure test covers that path. The sender returns raw HTTP error
+responses; higher-level HTTP status handling is not implemented yet.
 
 ## Rust notation cheat sheet
 
@@ -347,7 +368,8 @@ the code. When you get lost, ask:
 2. **Where is history kept?** `AgentSession`.
 3. **What is one turn made of?** `Message` and its `Content`.
 4. **Where does the model-call promise live?** `ChatClient`.
-5. **Is the Azure code connected yet?** No; it only maps JSON offline.
+5. **Is the Azure code connected to the agent yet?** No. It can send a request,
+   verified against a local server, but does not implement `ChatClient`.
 
 Then follow one arrow or one test at a time. This map should change as the
 project changes; it is a navigation aid, not something you need to memorize.

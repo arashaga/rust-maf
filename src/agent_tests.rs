@@ -1,16 +1,15 @@
 use super::Agent;
-use crate::fake_client::{FakeChatClient, FailingClient};
 use crate::clients::{ChatClient, ClientError};
+use crate::fake_client::{FailingClient, FakeChatClient};
+use crate::sessions::AgentSession;
 use crate::types::{ChatResponse, Message};
 use std::cell::Cell; // make the interio imutable so we can track call count in &self
-use crate::sessions::AgentSession;
-
 
 #[tokio::test]
 async fn agent_returns_client_reply() {
     let reply = "Hello from agent".to_string();
     let client = FakeChatClient::new(reply.clone());
-    let  agent = Agent::new(client, None   );
+    let agent = Agent::new(client, None);
     let mut session = AgentSession::new();
     let response = agent.run("Hello from user", &mut session).await.unwrap();
     assert_eq!(response.text(), reply);
@@ -19,7 +18,11 @@ async fn agent_returns_client_reply() {
 struct CheckingClient;
 
 impl ChatClient for CheckingClient {
-    async fn get_response(&self, messages: &[Message], _instructions: Option<&str>) -> Result<ChatResponse, ClientError> {
+    async fn get_response(
+        &self,
+        messages: &[Message],
+        _instructions: Option<&str>,
+    ) -> Result<ChatResponse, ClientError> {
         assert_eq!(messages.len(), 1);
         assert_eq!(messages[0].role(), "user");
         assert_eq!(messages[0].text(), "Hello from user");
@@ -34,12 +37,10 @@ async fn agent_sends_user_message() {
     let agent = Agent::new(client, None);
     let mut session = AgentSession::new();
     let _response = agent.run("Hello from user", &mut session).await.unwrap();
-
 }
 
 #[tokio::test]
 async fn agent_propagates_client_error() {
-    
     let client = FailingClient;
     let agent = Agent::new(client, None);
     let mut session = AgentSession::new();
@@ -55,8 +56,6 @@ async fn agent_returns_empty_input_error() {
     let response = agent.run("   ", &mut session).await;
     assert!(matches!(response, Err(ClientError::EmptyInput)));
 }
-
-
 
 #[tokio::test]
 async fn agent_remembers_conversation_history() {
@@ -83,15 +82,18 @@ impl ConversationClient {
 }
 
 impl ChatClient for ConversationClient {
-    async fn get_response(&self, messages: &[Message], _instructions: Option<&str>) -> Result<ChatResponse, ClientError> {
-        let call_number = self.calls.get() +1;
+    async fn get_response(
+        &self,
+        messages: &[Message],
+        _instructions: Option<&str>,
+    ) -> Result<ChatResponse, ClientError> {
+        let call_number = self.calls.get() + 1;
         self.calls.set(call_number);
-        
+
         if call_number == 1 {
             assert_eq!(messages.len(), 1);
             assert_eq!(messages[0].role(), "user");
             assert_eq!(messages[0].text(), "Hi");
-
         } else {
             assert_eq!(messages.len(), 3);
             assert_eq!(messages[0].role(), "user");
@@ -107,7 +109,7 @@ impl ChatClient for ConversationClient {
             None,
             None,
         )];
-    return Ok(ChatResponse::new(messages));
+        return Ok(ChatResponse::new(messages));
     }
 }
 
@@ -122,8 +124,14 @@ async fn test_client_that_behaves_differently() {
     let client = ConversationClient::new();
     let agent = Agent::new(client, None);
     let mut session = AgentSession::new();
-    let response = agent.run("Hi", &mut session).await.expect("first request should succeed");
-    let response2 = agent.run("How are you?", &mut session).await.expect("second request should succeed");
+    let response = agent
+        .run("Hi", &mut session)
+        .await
+        .expect("first request should succeed");
+    let response2 = agent
+        .run("How are you?", &mut session)
+        .await
+        .expect("second request should succeed");
     assert_eq!(response2.text(), "Hello");
     assert_eq!(response.text(), "Hello");
 }
@@ -159,12 +167,15 @@ Second call: return Err(ClientError::Unavailable).
  */
 
 impl ChatClient for SucceedOnceClient {
-    async fn get_response(&self, messages: &[Message], _instructions: Option<&str>) -> Result<ChatResponse, ClientError> {
+    async fn get_response(
+        &self,
+        messages: &[Message],
+        _instructions: Option<&str>,
+    ) -> Result<ChatResponse, ClientError> {
         let call_number = self.calls.get() + 1;
         self.calls.set(call_number);
 
         if call_number == 1 {
-        
             let messages = vec![Message::new(
                 "assistant".to_string(),
                 vec!["Hello".to_string()],
@@ -178,13 +189,15 @@ impl ChatClient for SucceedOnceClient {
     }
 }
 
-
 #[tokio::test]
-async fn failed_second_request_preserves_history(){
+async fn failed_second_request_preserves_history() {
     let client = SucceedOnceClient::new();
     let agent = Agent::new(client, None);
     let mut session = AgentSession::new();
-    let response = agent.run("Hi", &mut session).await.expect("first request should succeed");
+    let response = agent
+        .run("Hi", &mut session)
+        .await
+        .expect("first request should succeed");
     assert_eq!(response.text(), "Hello");
     let result = agent.run("How are you?", &mut session).await;
     assert!(matches!(result, Err(ClientError::Unavailable)));
@@ -205,8 +218,14 @@ async fn sessions_keep_their_own_history() {
     let agent = Agent::new(client, None);
     let mut session1 = AgentSession::new();
     let mut session2 = AgentSession::new();
-    agent.run("Hi from A", &mut session1).await.expect("request should succeed");
-    agent.run("Hello from B", &mut session2).await.expect("request should succeed");
+    agent
+        .run("Hi from A", &mut session1)
+        .await
+        .expect("request should succeed");
+    agent
+        .run("Hello from B", &mut session2)
+        .await
+        .expect("request should succeed");
     assert_eq!(session1.history()[0].text(), "Hi from A");
     assert_eq!(session2.history()[0].text(), "Hello from B");
     assert_eq!(session1.history().len(), 2);
@@ -228,7 +247,6 @@ fn replacing_history_preserves_session_id() {
     assert_eq!(session.id(), original_id);
 }
 
-
 #[tokio::test]
 async fn conversation_preserves_session_id() {
     // 1. Create a FakeChatClient and an Agent.
@@ -241,11 +259,13 @@ async fn conversation_preserves_session_id() {
     let agent = Agent::new(client, None);
     let mut session = AgentSession::new();
     let original_id = session.id().to_string();
-    agent.run("Hello", &mut session).await.expect("request should succeed");
+    agent
+        .run("Hello", &mut session)
+        .await
+        .expect("request should succeed");
     assert_eq!(session.id(), original_id);
     assert_eq!(session.history().len(), 2);
 }
-
 
 struct InstructionsCheckingClient;
 
@@ -265,17 +285,18 @@ impl ChatClient for InstructionsCheckingClient {
     }
 }
 
-
 #[tokio::test]
-async fn agent_passes_instructions_to_client(){
+async fn agent_passes_instructions_to_client() {
     let client = InstructionsCheckingClient;
     let agent = Agent::new(client, Some("Explain simply".to_string()));
     let mut session = AgentSession::new();
-    agent.run("Hi", &mut session).await.expect("request should succeed"); 
+    agent
+        .run("Hi", &mut session)
+        .await
+        .expect("request should succeed");
     assert_eq!(session.history().len(), 1);
     assert_eq!(session.history()[0].role(), "user");
     assert_eq!(session.history()[0].text(), "Hi");
-
 }
 
 struct NoInstructionsClient;
@@ -293,11 +314,14 @@ impl ChatClient for NoInstructionsClient {
 }
 
 #[tokio::test]
-async fn agent_passes_none_when_instructions_are_absent(){
+async fn agent_passes_none_when_instructions_are_absent() {
     let client = NoInstructionsClient;
     let agent = Agent::new(client, None);
     let mut session = AgentSession::new();
-    agent.run("Hello", &mut session).await.expect("request should succeed");
+    agent
+        .run("Hello", &mut session)
+        .await
+        .expect("request should succeed");
     assert_eq!(session.history().len(), 1);
     assert_eq!(session.history()[0].role(), "user");
     assert_eq!(session.history()[0].text(), "Hello");

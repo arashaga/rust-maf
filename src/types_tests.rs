@@ -19,12 +19,7 @@ fn text_joins_multiple_contents() {
 #[test]
 fn empty_text_is_preserved_as_one_item() {
     // Your turn.
-    let message = Message::new(
-        "assistant".to_string(),
-        vec!["".to_string()],
-        None,
-        None,
-    );
+    let message = Message::new("assistant".to_string(), vec!["".to_string()], None, None);
 
     let text = message.text();
     assert_eq!(text, "");
@@ -34,12 +29,7 @@ fn empty_text_is_preserved_as_one_item() {
 #[test]
 fn no_contents_produces_empty_text() {
     // Your implementation.
-    let message = Message::new(
-        "assistant".to_string(),
-        vec![],
-        None,
-        None,
-    );
+    let message = Message::new("assistant".to_string(), vec![], None, None);
 
     let text = message.text();
     assert_eq!(text, "");
@@ -48,7 +38,6 @@ fn no_contents_produces_empty_text() {
 
 #[test]
 fn response_preserves_message() {
-
     let message = Message::new(
         "user".to_string(),
         vec!["Hello".to_string()],
@@ -64,19 +53,13 @@ fn response_preserves_message() {
 
 #[test]
 fn response_preserves_message_order() {
-
     let message1 = Message::new(
         "user".to_string(),
         vec!["Hello".to_string()],
         Some("Arash".to_string()),
         Some("123".to_string()),
     );
-    let message2 = Message::new(
-        "assistant".to_string(),
-        vec!["Hi".to_string()],
-        None,
-        None,
-    );
+    let message2 = Message::new("assistant".to_string(), vec!["Hi".to_string()], None, None);
 
     let response = super::ChatResponse::new(vec![message1, message2]);
 
@@ -86,19 +69,14 @@ fn response_preserves_message_order() {
 }
 
 #[test]
-fn response_test_combines_messages(){
+fn response_test_combines_messages() {
     let message1 = Message::new(
         "user".to_string(),
         vec![" Hello".to_string()],
         Some("Arash".to_string()),
         Some("123".to_string()),
     );
-    let message2 = Message::new(
-        "assistant".to_string(),
-        vec!["Hi ".to_string()],
-        None,
-        None,
-    );
+    let message2 = Message::new("assistant".to_string(), vec!["Hi ".to_string()], None, None);
 
     let response = super::ChatResponse::new(vec![message1, message2]);
 
@@ -123,12 +101,7 @@ fn response_with_trimming() {
         Some("Arash".to_string()),
         Some("123".to_string()),
     );
-    let message2 = Message::new(
-        "assistant".to_string(),
-        vec![" Hi".to_string()],
-        None,
-        None,
-    );
+    let message2 = Message::new("assistant".to_string(), vec![" Hi".to_string()], None, None);
 
     let response = super::ChatResponse::new(vec![message1, message2]);
 
@@ -143,8 +116,7 @@ fn text_content_serializes_with_maf_type_tag() {
         annotations: None,
     };
 
-    let json = serde_json::to_value(content)
-        .expect("content should serialize");
+    let json = serde_json::to_value(content).expect("content should serialize");
 
     assert_eq!(
         json,
@@ -156,62 +128,67 @@ fn text_content_serializes_with_maf_type_tag() {
 }
 
 #[test]
-fn functiona_call_omits_no_arguments(){
-    let content = super::Content::FunctionCall { 
-        call_id: "xzy".to_string(), 
-        name: "search".to_string(), 
-        arguments: None };
-
-    let json = serde_json::to_value(content)
-    .expect("content should be serialized");
-
-    assert_eq!(json,
-    serde_json::json!({
-        "type": "function_call", // comes from the tag and changes FunctionCall to snake case
-        "call_id": "xzy",
-        "name": "search"
-    }))
-}
-
-#[test]
-fn function_call_preserves_provided_arguments(){
-        let content = super::Content::FunctionCall { 
-        call_id: "xzy".to_string(), 
-        name: "search".to_string(), 
-        arguments: Some(serde_json::json!({
-            "query" : "Rust"
-        }))};
-
-    let json = serde_json::to_value(content)
-    .expect("content should be serialized");
-
-    assert_eq!(json,
-    serde_json::json!({
-        "type": "function_call", // comes from the tag and changes FunctionCall to snake case
-        "call_id": "xzy",
-        "name": "search",
-        "arguments" : {"query" : "Rust"}
-    }))
-}
-
-#[test]
-fn function_call_preserves_raw_string_arguments(){
-            let content = super::Content::FunctionCall { 
-        call_id: "xzy".to_string(), 
-        name: "search".to_string(), 
-        arguments: Some(serde_json::json!("{"))
+fn functiona_call_omits_no_arguments() {
+    let content = super::Content::FunctionCall {
+        call_id: "xzy".to_string(),
+        name: "search".to_string(),
+        arguments: None,
     };
 
-    let json = serde_json::to_value(content)
-    .expect("content should be serialized");
+    let json = serde_json::to_value(content).expect("content should be serialized");
 
-    assert_eq!(json,
-    serde_json::json!({
-        "type": "function_call", // comes from the tag and changes FunctionCall to snake case
-        "call_id": "xzy",
-        "name": "search",
-        "arguments" : "{"
-    }))
+    assert_eq!(
+        json,
+        serde_json::json!({
+            "type": "function_call", // comes from the tag and changes FunctionCall to snake case
+            "call_id": "xzy",
+            "name": "search"
+        })
+    )
+}
+
+#[test]
+fn function_call_preserves_provided_arguments() {
+    let content = super::Content::FunctionCall {
+        call_id: "xzy".to_string(),
+        name: "search".to_string(),
+        arguments: Some(serde_json::json!({
+            "query" : "Rust"
+        })),
+    };
+
+    let json = serde_json::to_value(content).expect("content should be serialized");
+
+    assert_eq!(
+        json,
+        serde_json::json!({
+            "type": "function_call", // comes from the tag and changes FunctionCall to snake case
+            "call_id": "xzy",
+            "name": "search",
+            "arguments" : {"query" : "Rust"}
+        })
+    )
+}
+
+#[test]
+fn function_call_preserves_raw_string_arguments() {
+    let content = super::Content::FunctionCall {
+        call_id: "xzy".to_string(),
+        name: "search".to_string(),
+        arguments: Some(serde_json::json!("{")),
+    };
+
+    let json = serde_json::to_value(content).expect("content should be serialized");
+
+    assert_eq!(
+        json,
+        serde_json::json!({
+            "type": "function_call", // comes from the tag and changes FunctionCall to snake case
+            "call_id": "xzy",
+            "name": "search",
+            "arguments" : "{"
+        })
+    )
 }
 
 #[test]
@@ -224,18 +201,16 @@ fn function_call_without_arguments_round_trips() {
 
     // clone it so you can do the final comparsion since from_value take the ownerhship
     let content: super::Content =
-        serde_json::from_value(original.clone())
-            .expect("function call should deserialize");
+        serde_json::from_value(original.clone()).expect("function call should deserialize");
 
-    let restored_json = serde_json::to_value(content)
-        .expect("function call should serialize");
+    let restored_json = serde_json::to_value(content).expect("function call should serialize");
 
     assert_eq!(restored_json, original);
 }
 
 #[test]
-fn content_text_returns_only_ordinary_test(){
-        let text_content = super::Content::Text {
+fn content_text_returns_only_ordinary_test() {
+    let text_content = super::Content::Text {
         text: "Hello".to_string(),
         annotations: None,
     };
@@ -272,13 +247,10 @@ fn message_text_skips_function_calls() {
         ]
     });
 
-    let message: super::Message = serde_json::from_value(json)
-        .expect("message should accept structured content");
+    let message: super::Message =
+        serde_json::from_value(json).expect("message should accept structured content");
 
-    assert_eq!(
-        message.text(),
-        "Checking now. Here is the result."
-    );
+    assert_eq!(message.text(), "Checking now. Here is the result.");
     assert_eq!(message.contents().len(), 3);
 }
 
@@ -291,13 +263,10 @@ fn content_from_text_preserves_text() {
 
 #[test]
 fn function_result_from_text_matches_maf_shape() {
-    let content = super::Content::from_function_result(
-        "c1".to_string(),
-        "Found three pages".to_string(),
-    );
+    let content =
+        super::Content::from_function_result("c1".to_string(), "Found three pages".to_string());
 
-    let actual = serde_json::to_value(content)
-        .expect("function result should serialize");
+    let actual = serde_json::to_value(content).expect("function result should serialize");
 
     let expected = serde_json::json!({
         "type": "function_result",
@@ -316,36 +285,35 @@ fn function_result_from_text_matches_maf_shape() {
 
 #[test]
 fn message_text_skips_function_results() {
-        let content = super::Content::from_function_result(
-        "c1".to_string(),
-        "Found three pages".to_string(),
-    );
+    let content =
+        super::Content::from_function_result("c1".to_string(), "Found three pages".to_string());
 
-    let message = Message::from_contents("tool".to_string(), 
-    vec![content], None, None);
-
+    let message = Message::from_contents("tool".to_string(), vec![content], None, None);
 
     assert_eq!(message.text(), "");
-    assert_eq!(message.contents.len(),1);
-    assert_eq!(message.contents[0].text(),None);
+    assert_eq!(message.contents.len(), 1);
+    assert_eq!(message.contents[0].text(), None);
 }
-
 
 #[test]
 fn message_text_preserves_text_around_function_result() {
-        let content = super::Content::from_function_result(
-        "c1".to_string(),
-        "Found three pages".to_string(),
-        );
+    let content =
+        super::Content::from_function_result("c1".to_string(), "Found three pages".to_string());
 
-        let before = super::Content::Text { text: "Before".to_string(), annotations: None };
-        let after = super::Content::Text { text: "After".to_string(), annotations: None };
-        let message = Message::from_contents("tool".to_string(), 
-    vec![before,content, after], None, None);
+    let before = super::Content::Text {
+        text: "Before".to_string(),
+        annotations: None,
+    };
+    let after = super::Content::Text {
+        text: "After".to_string(),
+        annotations: None,
+    };
+    let message =
+        Message::from_contents("tool".to_string(), vec![before, content, after], None, None);
 
-    assert_eq!(message.text(),"Before After");
-    assert_eq!(message.contents.len(),3);
-    assert_eq!(message.contents[1].text(),None);
+    assert_eq!(message.text(), "Before After");
+    assert_eq!(message.contents.len(), 3);
+    assert_eq!(message.contents[1].text(), None);
 }
 
 #[test]
@@ -358,8 +326,7 @@ fn function_result_from_items_preserves_order_and_joins_text_with_newlines() {
         ],
     );
 
-    let actual = serde_json::to_value(content)
-        .expect("function result should serialize");
+    let actual = serde_json::to_value(content).expect("function result should serialize");
 
     assert_eq!(
         actual,
@@ -387,8 +354,7 @@ fn function_result_from_items_skips_empty_text_but_keeps_whitespace() {
         ],
     );
 
-    let actual = serde_json::to_value(content)
-        .expect("function result should serialize");
+    let actual = serde_json::to_value(content).expect("function result should serialize");
 
     assert_eq!(
         actual,
@@ -412,16 +378,12 @@ fn function_result_from_items_preserves_nested_result_without_flattening() {
         "c1".to_string(),
         vec![
             super::Content::from_text("Before".to_string()),
-            super::Content::from_function_result(
-                "c2".to_string(),
-                "Nested text".to_string(),
-            ),
+            super::Content::from_function_result("c2".to_string(), "Nested text".to_string()),
             super::Content::from_text("After".to_string()),
         ],
     );
 
-    let actual = serde_json::to_value(content)
-        .expect("function result should serialize");
+    let actual = serde_json::to_value(content).expect("function result should serialize");
 
     assert_eq!(
         actual,
@@ -449,13 +411,9 @@ fn function_result_from_items_preserves_nested_result_without_flattening() {
 
 #[test]
 fn function_result_from_items_preserves_empty_list() {
-    let content = super::Content::from_function_result_items(
-        "c1".to_string(),
-        vec![],
-    );
+    let content = super::Content::from_function_result_items("c1".to_string(), vec![]);
 
-    let actual = serde_json::to_value(content)
-        .expect("empty function result should serialize");
+    let actual = serde_json::to_value(content).expect("empty function result should serialize");
 
     assert_eq!(
         actual,
@@ -477,17 +435,14 @@ fn text_reasoning_content_round_trips_without_becoming_answer_text() {
     });
 
     let content: super::Content =
-        serde_json::from_value(original.clone())
-            .expect("reasoning content should deserialize");
+        serde_json::from_value(original.clone()).expect("reasoning content should deserialize");
 
     assert_eq!(content.text(), None);
 
-    let restored = serde_json::to_value(&content)
-        .expect("reasoning content should serialize");
+    let restored = serde_json::to_value(&content).expect("reasoning content should serialize");
 
     assert_eq!(restored, original);
 }
-
 
 #[test]
 fn text_reasoning_content_preserves_absent_and_empty_text() {
@@ -496,11 +451,9 @@ fn text_reasoning_content_preserves_absent_and_empty_text() {
         serde_json::json!({"type": "text_reasoning", "text": ""}),
     ] {
         let content: super::Content =
-            serde_json::from_value(original.clone())
-                .expect("reasoning content should deserialize");
+            serde_json::from_value(original.clone()).expect("reasoning content should deserialize");
 
-        let actual = serde_json::to_value(&content)
-            .expect("reasoning content should serialize");
+        let actual = serde_json::to_value(&content).expect("reasoning content should serialize");
 
         assert_eq!(actual, original);
     }
@@ -524,13 +477,12 @@ fn message_text_skips_reasoning_but_preserves_content() {
     });
 
     let message: super::Message =
-        serde_json::from_value(original.clone())
-            .expect("message should accept reasoning content");
+        serde_json::from_value(original.clone()).expect("message should accept reasoning content");
 
     assert_eq!(message.text(), "Choose option A.");
 
-    let stored_contents = serde_json::to_value(message.contents())
-        .expect("message contents should serialize");
+    let stored_contents =
+        serde_json::to_value(message.contents()).expect("message contents should serialize");
 
     assert_eq!(stored_contents, original["contents"]);
 }
@@ -544,8 +496,7 @@ fn citation_annotation_round_trips() {
         "url": "https://doc.rust-lang.org/book/"
     });
 
-    let annotation: super::Annotation =
-        serde_json::from_value(json.clone()).unwrap();
+    let annotation: super::Annotation = serde_json::from_value(json.clone()).unwrap();
 
     let restored = serde_json::to_value(&annotation).unwrap();
 
@@ -571,11 +522,9 @@ fn citation_annotation_omits_absent_fields() {
         }),
     ] {
         let annotation: super::Annotation =
-            serde_json::from_value(original.clone())
-                .expect("citation should deserialize");
+            serde_json::from_value(original.clone()).expect("citation should deserialize");
 
-        let restored = serde_json::to_value(&annotation)
-            .expect("citation should serialize");
+        let restored = serde_json::to_value(&annotation).expect("citation should serialize");
 
         assert_eq!(restored, original);
     }
@@ -599,13 +548,11 @@ fn text_content_preserves_optional_citation_annotations() {
         }),
     ] {
         let content: super::Content =
-            serde_json::from_value(original.clone())
-                .expect("text content should deserialize");
+            serde_json::from_value(original.clone()).expect("text content should deserialize");
 
         assert_eq!(content.text(), original["text"].as_str());
 
-        let restored = serde_json::to_value(&content)
-            .expect("text content should serialize");
+        let restored = serde_json::to_value(&content).expect("text content should serialize");
 
         assert_eq!(restored, original);
     }
@@ -627,13 +574,12 @@ fn message_preserves_citation_without_adding_it_to_answer_text() {
     });
 
     let message: super::Message =
-        serde_json::from_value(original.clone())
-            .expect("message should accept annotated text");
+        serde_json::from_value(original.clone()).expect("message should accept annotated text");
 
     assert_eq!(message.text(), "Rust source");
 
-    let stored_contents = serde_json::to_value(message.contents())
-        .expect("message contents should serialize");
+    let stored_contents =
+        serde_json::to_value(message.contents()).expect("message contents should serialize");
 
     assert_eq!(stored_contents, original["contents"]);
 }
@@ -664,8 +610,7 @@ fn response_json_round_trip_preserves_response_id() {
     let mut response = super::ChatResponse::new(vec![]);
     response.set_response_id(Some("resp-123".to_string()));
 
-    let json = serde_json::to_value(&response)
-        .expect("response should serialize");
+    let json = serde_json::to_value(&response).expect("response should serialize");
 
     assert_eq!(
         json,
@@ -676,8 +621,8 @@ fn response_json_round_trip_preserves_response_id() {
         })
     );
 
-    let restored: super::ChatResponse = serde_json::from_value(json)
-        .expect("response should deserialize");
+    let restored: super::ChatResponse =
+        serde_json::from_value(json).expect("response should deserialize");
 
     assert_eq!(restored.response_id(), Some("resp-123"));
     assert!(restored.messages().is_empty());
@@ -687,8 +632,7 @@ fn response_json_round_trip_preserves_response_id() {
 fn response_json_omits_absent_response_id() {
     let response = super::ChatResponse::new(vec![]);
 
-    let json = serde_json::to_value(&response)
-        .expect("response should serialize");
+    let json = serde_json::to_value(&response).expect("response should serialize");
 
     assert_eq!(
         json,
@@ -698,8 +642,8 @@ fn response_json_omits_absent_response_id() {
         })
     );
 
-    let restored: super::ChatResponse = serde_json::from_value(json)
-        .expect("response should deserialize");
+    let restored: super::ChatResponse =
+        serde_json::from_value(json).expect("response should deserialize");
 
     assert_eq!(restored.response_id(), None);
 }
@@ -710,8 +654,7 @@ fn response_json_rejects_mismatched_type() {
         serde_json::json!({"type": "chat_response", "messages": []}),
         serde_json::json!({"messages": []}),
     ] {
-        let result: Result<super::ChatResponse, _> =
-            serde_json::from_value(json);
+        let result: Result<super::ChatResponse, _> = serde_json::from_value(json);
 
         assert!(result.is_ok(), "valid response JSON should deserialize");
     }
@@ -730,11 +673,10 @@ fn response_json_rejects_mismatched_type() {
 #[test]
 fn response_json_accepts_null_and_empty_type() {
     for (description, json) in [
-        ("null", serde_json::json!({"type": null, "messages": []})),// remember null is a valid JSON value. don;t pass None
+        ("null", serde_json::json!({"type": null, "messages": []})), // remember null is a valid JSON value. don;t pass None
         ("empty", serde_json::json!({"type": "", "messages": []})),
     ] {
-        let result: Result<super::ChatResponse, _> =
-            serde_json::from_value(json);
+        let result: Result<super::ChatResponse, _> = serde_json::from_value(json);
 
         assert!(
             result.is_ok(),
@@ -762,32 +704,24 @@ fn response_json_round_trip_preserves_structured_messages() {
     ]);
 
     let contents: Vec<super::Content> =
-        serde_json::from_value(expected_contents.clone())
-            .expect("content should deserialize");
+        serde_json::from_value(expected_contents.clone()).expect("content should deserialize");
 
-    let message = super::Message::from_contents(
-        "assistant".to_string(),
-        contents,
-        None,
-        None,
-    );
+    let message = super::Message::from_contents("assistant".to_string(), contents, None, None);
 
     let mut response = super::ChatResponse::new(vec![message]);
     response.set_response_id(Some("resp-rich-123".to_string()));
 
-    let json = serde_json::to_value(&response)
-        .expect("response should serialize");
+    let json = serde_json::to_value(&response).expect("response should serialize");
 
-    let restored: super::ChatResponse = serde_json::from_value(json)
-        .expect("response should deserialize");
+    let restored: super::ChatResponse =
+        serde_json::from_value(json).expect("response should deserialize");
 
     assert_eq!(restored.response_id(), Some("resp-rich-123"));
     assert_eq!(restored.messages().len(), 1);
     assert_eq!(restored.text(), "Rust source");
 
-    let restored_contents =
-        serde_json::to_value(restored.messages()[0].contents())
-            .expect("restored contents should serialize");
+    let restored_contents = serde_json::to_value(restored.messages()[0].contents())
+        .expect("restored contents should serialize");
 
     assert_eq!(restored_contents, expected_contents);
 }
@@ -799,8 +733,8 @@ fn response_json_defaults_missing_messages() {
         "response_id": "resp-empty-123"
     });
 
-    let response: super::ChatResponse = serde_json::from_value(json)
-        .expect("omitted messages should default to an empty list");
+    let response: super::ChatResponse =
+        serde_json::from_value(json).expect("omitted messages should default to an empty list");
 
     assert!(response.messages().is_empty());
     assert_eq!(response.text(), "");
@@ -815,15 +749,14 @@ fn response_json_accepts_null_messages() {
         "response_id": "resp-null-123"
     });
 
-    let response: super::ChatResponse = serde_json::from_value(json)
-        .expect("null messages should become an empty list");
+    let response: super::ChatResponse =
+        serde_json::from_value(json).expect("null messages should become an empty list");
 
     assert!(response.messages().is_empty());
     assert_eq!(response.text(), "");
     assert_eq!(response.response_id(), Some("resp-null-123"));
 
-    let serialized = serde_json::to_value(&response)
-        .expect("response should serialize");
+    let serialized = serde_json::to_value(&response).expect("response should serialize");
 
     assert_eq!(serialized["messages"], serde_json::json!([]));
 }
@@ -842,8 +775,7 @@ fn response_json_rejects_invalid_messages() {
             "messages": invalid_messages.clone()
         });
 
-        let result: Result<super::ChatResponse, _> =
-            serde_json::from_value(json);
+        let result: Result<super::ChatResponse, _> = serde_json::from_value(json);
 
         assert!(
             result.is_err(),

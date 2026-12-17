@@ -238,13 +238,52 @@ impl AzureOpenAIConfig {
             .as_array()
             .ok_or("Output must be an array".to_string())?;
 
+        let mut contents: Vec<Content> = Vec::new();
         for item in response_array {
             let item_type = item
                 .get("type")
                 .and_then(|value| value.as_str())
                 .ok_or("Missing or invalid output type")?;
+            if item_type == "reasoning" {
+                // Read the reasoning ID here.
+                let reasoning_id = item
+                    .get("id")
+                    .and_then(|value| value.as_str())
+                    .ok_or("no reasoning id provided")?
+                    .to_string();
+
+                let summary = item
+                    .get("summary")
+                    .and_then(|value| value.as_array())
+                    .ok_or("Unsupported reasoning summary")?;
+
+                if let Some(response_content) = item.get("content") {
+                    if !response_content.is_null() {
+                        return Err("Unsupported reasoning content".to_string());
+                    }
+                }
+
+                if !summary.is_empty() {
+                    return Err("Unsupported reasoning summary".to_string());
+                }
+
+                if let Some(value) = item.get("encrypted_content") {
+                    if !value.is_null() {
+                        return Err("Unsupported encrypted reasoning content".to_string());
+                    }
+                }
+                let reasoning_content = Content::TextReasoning {
+                    id: Some(reasoning_id),
+                    text: Some(String::new()),
+                };
+
+                contents.push(reasoning_content);
+                continue;
+            }
+
+
             if item_type != "message" {
-                return Err("Unsuported output type".to_string());
+                return Err(format!("Unsupported output item type: {item_type}"));
             }
             // and then gets the Option value out
             let message_id = item
@@ -265,11 +304,16 @@ impl AzureOpenAIConfig {
                 .and_then(|value| value.as_array())
                 .ok_or("content missing")?;
 
-            let mut contents: Vec<String> = Vec::new();
-
             for content in content_array {
                 if content["type"] != "output_text" {
-                    return Err("Unsuported output type".to_string());
+                    let content_type = content
+                        .get("type")
+                        .and_then(|value| value.as_str())
+                        .unwrap_or("<missing or invalid>");
+                    return Err(format!(
+                        "Unsupported message content type: {}",
+                        content_type
+                    ));
                 }
 
                 let text = content
@@ -285,14 +329,24 @@ impl AzureOpenAIConfig {
                 if !annotations.is_empty() {
                     return Err("Unsupported annotations!".to_string());
                 }
-                contents.push(text);
+                contents.push(Content::from_text(text));
             }
-            let message = Message::new(message_role, contents, None, Some(message_id));
+            let message = Message::from_contents(
+                message_role,
+                std::mem::take(&mut contents),
+                None,
+                Some(message_id),
+            );
             messages.push(message);
         }
 
         if messages.is_empty() {
-            messages.push(Message::new("assistant".to_string(), vec![], None, None));
+            messages.push(Message::from_contents(
+                "assistant".to_string(),
+                std::mem::take(&mut contents),
+                None,
+                None,
+            ));
         }
         let mut chat_response = ChatResponse::new(messages);
         chat_response.set_response_id(Some(response_id));

@@ -8,7 +8,7 @@ computer can continue without access to earlier chats.
 
 - Last completed section: **5.7, HTTP sending and response handling**,
   completed 3 December 2026. The transport is verified with local loopback
-  tests; no request has been sent to Azure.
+  tests; the coach has not sent a request to Azure.
 - **5.6.1 verified (18 November 2026):** the learner removed `.ok()` from
   the provider branch, preserving the builder's `Result` and fixing E0308.
   `cargo test --locked --offline --test azure_openai_request` passes all 43
@@ -96,20 +96,250 @@ computer can continue without access to earlier chats.
   3 Azure config, 55 Azure request/response, and 2 session serialization.
   Existing compiler warnings remain. The local book is updated; it is ignored
   and does not travel in a Git push. No live call has been made.
-- **Resume at 5.8.1:** give one learner-pasted, `#[ignore]` live Azure OpenAI
-  smoke test that reads `AZURE_OPENAI_ENDPOINT`, `AZURE_OPENAI_CHAT_MODEL`,
-  and `AZURE_OPENAI_API_KEY` from the process environment; reject non-HTTPS
-  endpoints before using the key. It checks a simple text response and ID.
-  First compile and confirm it is ignored without contacting Azure. A later
-  explicit learner opt-in is required before any potentially billable live
-  call; do not request, print, or commit secrets. This first test covers API
-  keys, not live Entra authentication. It is not yet pasted or verified.
+- **5.8.1 preparation verified (3 December 2026):** the learner pasted
+  `live_azure_openai_returns_a_text_response`. The focused ordinary test
+  command compiles and reports one ignored test; it does not read variables
+  or contact Azure. The learner later clarified that their test passed.
+- **5.8.1 setup guidance:** explain how to set `AZURE_OPENAI_ENDPOINT`,
+  `AZURE_OPENAI_CHAT_MODEL`, and `AZURE_OPENAI_API_KEY` in the same PowerShell
+  process and how to opt into the potentially billable live test. The test
+  uses an API key, not live Entra authentication. Do not request, print, or
+  commit credentials. Rust's `std::env::var` reads process environment
+  variables, not `.env` automatically; this repository currently has no
+  dotenv loader and `.env` is not ignored. The learner may choose process
+  variables without adding dependencies. The learner has asked the coach to
+  run the live test; a live response has not been verified by the coach.
+- **5.8.1 learner-reported failure (3 December 2026):** the live test returned
+  `failed to build Azure HTTP request: ... InvalidHeaderValue`. The panic at
+  the test's `expect` unwraps this error; the request builder's API-key
+  header is the dynamic header value in this path. The sender returns before
+  `execute`, so this failure did not send a request. A newline or other
+  invalid header character in the configured key is a possible cause; do not
+  assume the exact character. The existing offline test
+  `http_request_rejects_invalid_api_key_header_value` passes and demonstrates
+  a newline causing this builder error. Next: guide the learner to re-enter
+  the key in the same terminal; Windows PowerShell can read it from the
+  learner's clipboard without displaying it, with explicit removal of trailing
+  CR/LF. Never inspect, print, or request the key.
+- **5.8.1 VS Code task failure inspected:** the separate test task reported
+  `AZURE_OPENAI_ENDPOINT must be set: NotPresent` at the endpoint lookup,
+  before any request was sent. The inspected interactive `pwsh` terminal and
+  the coach's shell also lacked all three required variables. Environment
+  variables set in one terminal do not automatically appear in another or in
+  a separately launched VS Code test task. Next: after rotating the disclosed
+  key, the learner sets all three variables in the same interactive terminal;
+  the coach can then run the requested, potentially billable test there. Do
+  not record the key or assume a live response has succeeded.
+- **5.8.1 interactive setup check:** all three variables were present in the
+  selected `pwsh` terminal, but boolean-only checks showed that the endpoint
+  was not a valid HTTPS URL and both the endpoint and deployment contained
+  control characters. The key had no detected control characters; its
+  correctness was not verified. No live retry was made. Next: help the learner
+  copy each correct value separately into that terminal, verify without
+  exposing the key, then run the explicitly requested live test.
+- **5.8.1 endpoint clarification:** the learner provided a full Responses
+  API URL. The Rust client appends `/openai/v1/responses`, so its endpoint
+  setting must use the resource base URL instead. The coach attempted to set
+  it in the interactive terminal, but the terminal automation could not
+  verify the text entry; the endpoint setting is not confirmed. The exposed
+  key's rotation and the deployment name remain unverified. No live retry was
+  made.
+- **5.8.1 learner report:** the learner reported rotating the exposed key
+  and identified the deployment name. The coach has not verified either.
+  The learner requested copy-and-paste setup instructions without computer use.
+- **5.8.1 learner-reported pass:** after receiving instructions to set the
+  three variables and run the ignored live test, the learner reported that all
+  passed. The coach has not inspected the test output. The live test checks
+  for a nonempty response ID and assistant text; it does not print the answer.
+- **Resume at 5.8.2:** the learner wants to run a real request and see the
+  answer from an executable. Coach them to create `examples/azure_chat.rs`
+  using the existing live test as a reference: read the same process
+  environment variables, build a user `Message`, call
+  `AzureOpenAIConfig::get_chat_response`, and print the answer. Preserve the
+  fake-client `main`, and explain that this direct call does not yet connect
+  Azure to `Agent` through the `ChatClient` trait. Run the example from the
+  terminal that holds the variables; the live request may be billable. Do not
+  print or save the API key. Verify the example and the reported live-test
+  output before completing the section checkpoint and updating the book.
+- **5.8.2 in progress:** the learner created `src/examples/azure_chat.rs` and
+  reported `no example target named azure_chat`. Cargo discovers examples at
+  the package-root `examples/` by default, so the learner should move the file
+  there. The coach inspected the source but has not compiled it. The call's
+  instructions need `Some(...)`, `main` needs a compatible `Result` return for
+  `?`, and the `ChatResponse` text should be printed rather than the whole
+  object. Preserve the HTTPS check before sending an API key. Rerun the example
+  after those learner edits; no example response has been verified.
+- **5.8.2 offline compile check:** the learner moved the example to
+  `examples/azure_chat.rs` and fixed the three identified type/printing
+  problems. `cargo check --locked --offline --example azure_chat` succeeds
+  without contacting Azure; it reports the example's `url` as unused alongside
+  existing library warnings. Explain that parsing a URL does not require
+  HTTPS, then guide the learner to use `url.scheme()` as in the live test
+  before running the example.
+- **5.8.2 learner-provided live output:** the example built and ran but returned
+  `Unsuported output type`. This error comes from either the top-level output
+  item check or the nested message-content check in `parse_response`; both
+  currently produce the same error. The request reached JSON response mapping,
+  but the unsupported type is not known and no answer was printed. The learner
+  also asked where `url` is used: it validates the scheme in the example,
+  while the original endpoint string is stored in the config and used by the
+  HTTP builder. Next: coach one offline test for descriptive errors at both
+  levels, then have the learner rerun the live example to identify the actual
+  type without printing the full response or a key. Python handles more item
+  and content types; do not silently discard unsupported content or assume
+  which type Azure returned.
+- **5.8.2 diagnostic test in progress:** the learner pasted
+  `response_errors_identify_unsupported_type`. The coach ran its exact offline
+  test and observed the first assertion fail: actual `Unsuported output type`
+  versus expected `Unsupported output item type: function_call`. The parser
+  still has its original generic errors. Next: coach the learner to format the
+  top-level error using `item_type`, rerun, then address the separate nested
+  content error if it fails. The actual live unsupported type remains unknown.
+- **5.8.2 diagnostic follow-up:** the learner added a formatted error in an
+  `else if item_type == "function_call"` branch after `if item_type !=
+  "message"`. The focused test still fails at its first assertion: the first
+  branch returns before the new branch can run. Guide the learner to use a
+  correctly punctuated formatted error in the first branch for every unsupported
+  item, remove the unreachable branch, and rerun before tackling nested content.
+- **5.8.2 diagnostic second assertion:** the learner fixed the top-level error.
+  The coach reran the focused offline test; its first assertion now passes,
+  and the second fails with actual `Unsuported output type` versus expected
+  `Unsupported message content type: refusal`. Next: coach the learner to
+  extract the nested JSON type as a string and use it in the nested error,
+  including a clear diagnostic for missing or non-string types.
+- **5.8.2 diagnostic wording:** the learner extracted the nested type and
+  added it to the error. The focused offline test now reports actual
+  `Unsuported output type: refusal` versus expected
+  `Unsupported message content type: refusal`. Next: coach the learner to
+  correct the error wording, then rerun the focused test.
+- **5.8.2 diagnostic verified:** `cargo test --locked --offline --test
+  azure_openai_request response_errors_identify_unsupported_type -- --exact`
+  passes. The learner reported that the live error identified `reasoning`,
+  but did not quote the full error, so it is not yet clear whether this was an
+  output item or nested message content. Ask for the diagnostic line before
+  choosing a fixture. The Python Responses mapper represents reasoning as
+  text-reasoning content; Rust's existing `Content::TextReasoning` stores
+  only optional text and does not model all Python reasoning metadata.
+- **5.8.2 reasoning identified:** the learner confirmed the live error was
+  `Unsupported output item type: reasoning`. Python maps this output item to
+  `text_reasoning` content and retains its identifier, among other fields.
+  Next exercise: one offline test for preserving an optional reasoning `id` in
+  the Rust content type before teaching the response mapping. This is not yet
+  full Python parity: summaries, encrypted content, status, and other metadata
+  need explicit handling rather than silent loss. The live example has not
+  yet produced a verified answer.
+- **5.8.2.1 verified:** the learner added optional `id` to `Content::TextReasoning`
+  and a JSON round-trip test. `cargo test --locked --offline --lib
+  text_reasoning` passes all three selected tests, including the existing
+  absent/empty text cases. Next: one offline mapper test for an empty-summary
+  reasoning item followed by an assistant message. Preserve the reasoning ID
+  and marker separately from answer text, following Python's grouping for this
+  case. Do not silently drop nonempty summaries, encrypted data, or other
+  unsupported reasoning information; additional cases require later tests.
+- **5.8.2.2 in progress:** the learner pasted
+  `response_maps_empty_reasoning_before_assistant_text`. The coach ran its
+  exact offline test; it fails with `Unsupported output item type: reasoning`,
+  as expected. Next, coach a small preparatory change: collect ordinary text as
+  `Content` and use `Message::from_contents`, preserving existing behavior.
+  Verify the existing single-text test before introducing reasoning handling.
+- **5.8.2.2 preparation verified:** the learner collects `Vec<Content>` and
+  uses `Message::from_contents`. The single-text and two-message ordering tests
+  pass; the new reasoning test still fails with the expected unsupported-type
+  error. Next: move the contents buffer outside the output loop and use
+  `std::mem::take` when constructing each message, then rerun the two-message
+  ordering test. Reasoning handling has not yet been implemented.
+- **5.8.2.2 buffer verified:** the learner moved the contents buffer and uses
+  `std::mem::take`. The offline `response_` selection reports 24 passing tests
+  and only the expected new reasoning test failing with the unsupported-type
+  error. Next: introduce a reasoning branch before the unsupported-type check,
+  read its ID, and keep an explicit temporary error until the reasoning shape
+  is validated and the marker can be added without losing unsupported data.
+- **5.8.2.2 reasoning branch verified:** the learner reads a string reasoning
+  ID and returns the temporary explicit error. The focused test reaches
+  `Reasoning mapping is not implemented yet`, as intended. Next: give one
+  failing test for a nonempty reasoning summary and coach explicit rejection;
+  keep the temporary error until other unsupported fields and ordering are
+  handled safely.
+- **5.8.2.3 summary check in progress:** the learner added the nonempty
+  summary test. It fails with actual `no summary provided` versus expected
+  `Unsupported reasoning summary`: the code calls `as_str` on a JSON array
+  and also tests for an empty value. Coach `as_array`, remove `to_string`,
+  reject `!summary.is_empty()`, then rerun the same test.
+- **5.8.2.3 summary rejection verified:** the learner reads an array and
+  rejects nonempty summaries; its focused test passes. The empty-summary
+  mapping test still reaches the temporary error, as intended. Explain a
+  provider-supplied summary using concrete empty/nonempty arrays. Next: one
+  test and guard for non-null encrypted reasoning data, which Rust does not
+  yet preserve; keep the temporary error and address other unsupported fields
+  and ordering before allowing successful mapping.
+- **5.8.2.4 encrypted guard in progress:** the learner pasted the encrypted
+  reasoning test and began an `if let`, but the code does not compile:
+  `expected '{', found ';'`. Coach that the field is optional: match
+  `Some(value)` from `item.get`, reject non-null values with the test's error,
+  and leave absent or null values for the temporary error. Then rerun the test.
+- **5.8.2.4 encrypted guard verified:** the learner's focused encrypted-data
+  rejection test passes. Explain that this is a temporary Rust-subset limit,
+  not a prohibition on encryption: Python preserves the value as protected
+  data and can include it in subsequent requests. Next, prevent other
+  unmodeled reasoning fields and unsupported ordering from being silently
+  discarded before replacing the temporary error with marker mapping.
+- **5.8.2.5 content guard in progress:** compilation fails with E0599 because
+  `response_content` is still a `Result`, so `.is_empty()` is unavailable.
+  The reasoning `content` field is optional; do not make it required with `?`.
+  Coach an `if let Some(value) = item.get("content")` guard and reject
+  non-null values, allowing the field to be absent as in the empty-marker
+  fixture. The guard's narrow behavior also rejects an explicitly empty array.
+- **5.8.2.5 follow-up:** the latest reasoning test selection compiles; the
+  visible-content rejection test passes, but the nonempty-summary,
+  empty-reasoning-marker, and encrypted-content tests fail with
+  `Unsupported content`. `content` is currently required through `ok_or`,
+  while the other reasoning fixtures omit it. Next, coach optional-field
+  handling that validates any present value and permits absent content before
+  mapping the reasoning marker.
+- **5.8.2.5 optional-content attempt:** the learner removed the array
+  conversion but left `.ok_or(...)` inside an `if let Some(...)`. The focused
+  mapping test now fails at compile time with E0308, expected `Result<&Value,
+  &str>` but found `Option<_>`. Explain that `item.get` returns `Option`; omit
+  `.ok_or` for the optional `if let`, then convert a present `Value` to an
+  array before calling `is_empty`.
+- **5.8.2.5 guards verified:** the learner's current optional-content guard
+  compiles; the reasoning selection passes the visible-content, nonempty
+  summary, and encrypted-content rejection tests. The mapping test reaches
+  `Reasoning mapping is not implemented yet`, as expected. Next: replace that
+  temporary error with a `Content::TextReasoning` marker in the shared
+  contents buffer, then continue the output loop so the following assistant
+  message receives the marker and ordinary text in order.
+- **5.8.2.5 marker mapping verified:** the learner now pushes a
+  `Content::TextReasoning` with the provider ID and empty text, then continues
+  to the next output item. `cargo test --locked --offline --test
+  azure_openai_request reasoning` passes all four selected tests. Next:
+  exercise a reasoning-only response. The marker is currently held in the
+  shared buffer until a message item arrives; if no message follows, the
+  fallback empty assistant message may discard it. Ground the new test in
+  Python's `contents_for_message` behavior, which creates an assistant message
+  for the reasoning item itself.
+- **5.8.2.6 reasoning-only test in progress:** the learner added
+  `response_preserves_reasoning_without_following_message`. Its focused run
+  fails only at the serialized contents assertion: actual `[]`, expected the
+  `text_reasoning` marker with ID `rs_123` and empty text. The message count,
+  assistant role, absent message ID, and empty text assertions pass. The
+  fallback uses `Message::new` with an empty `Vec<String>` and drops the
+  pending `contents`; coach using `Message::from_contents` with
+  `std::mem::take(&mut contents)` in that fallback, then rerun the test.
+- **5.8.2.6 reasoning-only mapping verified:** the learner updated the
+  fallback to construct the assistant message from the pending `Vec<Content>`.
+  `cargo test --locked --offline --test azure_openai_request reasoning` passes
+  all five selected tests. Next: test reasoning with the `summary` property
+  omitted. Python uses `getattr(item, "summary", None)` and emits an empty
+  reasoning marker when neither visible content nor summary exists; Rust
+  currently requires `summary` to be an array.
 - The learner selected direct HTTP with `reqwest` instead of an
   OpenAI-compatible SDK on 16 November 2026, and chose API-key and Entra ID
   authentication. Python defines `AzureTokenProvider` as a `Callable` type
   alias, not a trait; the chosen Rust subset stores an async callback. The local
   book explains this choice, the trait alternative, and Rust syntax and
-  type-storage concepts. No live call has been made. Earlier exercises and the
+  type-storage concepts. No live response has been verified by the coach.
+  Earlier exercises and the
   class/data map are recorded below and in
   `docs/rust-maf-map.md`.
 - **5.5.1 verified (17 November 2026):** the learner added reqwest with

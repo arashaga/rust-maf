@@ -24,6 +24,8 @@ pub enum Content {
     },
     TextReasoning {
         #[serde(skip_serializing_if = "Option::is_none")]
+        id: Option<String>,
+        #[serde(skip_serializing_if = "Option::is_none")]
         text: Option<String>,
     },
 }
@@ -116,14 +118,11 @@ impl Message {
     }
 
     pub fn text(&self) -> String {
-        let mut text_parts: Vec<&str> = Vec::new();
-        for content in &self.contents {
-            match content.text() {
-                Some(text) => text_parts.push(text),
-                None => {}
-            }
-        }
-        text_parts.join(" ")
+        self.contents
+            .iter()
+            .filter_map(Content::text)
+            .collect::<Vec<_>>()
+            .join(" ")
     }
 
     pub fn role(&self) -> &str {

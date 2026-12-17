@@ -1851,7 +1851,6 @@ async fn get_chat_response_rejects_http_error_before_parsing() {
     }
 }
 
-
 #[tokio::test]
 async fn get_chat_response_maps_successful_http_response() {
     use std::{
@@ -1861,9 +1860,10 @@ async fn get_chat_response_maps_successful_http_response() {
         time::{Duration, Instant},
     };
 
-    let listener =
-        TcpListener::bind("127.0.0.1:0").expect("local server should bind");
-    let address = listener.local_addr().expect("server should have an address");
+    let listener = TcpListener::bind("127.0.0.1:0").expect("local server should bind");
+    let address = listener
+        .local_addr()
+        .expect("server should have an address");
 
     listener
         .set_nonblocking(true)
@@ -1916,10 +1916,8 @@ async fn get_chat_response_maps_successful_http_response() {
             }
         }
 
-        let mut request_body = vec![
-            0;
-            content_length.expect("request should have a content-length")
-        ];
+        let mut request_body =
+            vec![0; content_length.expect("request should have a content-length")];
         reader
             .read_exact(&mut request_body)
             .expect("server should read the request body");
@@ -1978,7 +1976,6 @@ async fn get_chat_response_maps_successful_http_response() {
     assert_eq!(response.text(), "Hello from the local server");
 }
 
-
 #[tokio::test]
 async fn get_chat_response_propagates_json_parse_error() {
     use std::{
@@ -1993,9 +1990,10 @@ async fn get_chat_response_propagates_json_parse_error() {
         .expect_err("the test body should be invalid JSON")
         .to_string();
 
-    let listener =
-        TcpListener::bind("127.0.0.1:0").expect("local server should bind");
-    let address = listener.local_addr().expect("server should have an address");
+    let listener = TcpListener::bind("127.0.0.1:0").expect("local server should bind");
+    let address = listener
+        .local_addr()
+        .expect("server should have an address");
 
     listener
         .set_nonblocking(true)
@@ -2048,10 +2046,8 @@ async fn get_chat_response_propagates_json_parse_error() {
             }
         }
 
-        let mut request_body = vec![
-            0;
-            content_length.expect("request should have a content-length")
-        ];
+        let mut request_body =
+            vec![0; content_length.expect("request should have a content-length")];
         reader
             .read_exact(&mut request_body)
             .expect("server should read the request body");
@@ -2091,7 +2087,10 @@ async fn get_chat_response_propagates_json_parse_error() {
     server.join().expect("local server should finish");
 
     let error = result.expect_err("malformed JSON must not become an answer");
-    assert_eq!(error, expected_error, "the JSON parse error should be preserved");
+    assert_eq!(
+        error, expected_error,
+        "the JSON parse error should be preserved"
+    );
 }
 
 #[tokio::test]
@@ -2103,9 +2102,10 @@ async fn get_chat_response_propagates_provider_failure() {
         time::{Duration, Instant},
     };
 
-    let listener =
-        TcpListener::bind("127.0.0.1:0").expect("local server should bind");
-    let address = listener.local_addr().expect("server should have an address");
+    let listener = TcpListener::bind("127.0.0.1:0").expect("local server should bind");
+    let address = listener
+        .local_addr()
+        .expect("server should have an address");
 
     listener
         .set_nonblocking(true)
@@ -2158,10 +2158,8 @@ async fn get_chat_response_propagates_provider_failure() {
             }
         }
 
-        let mut request_body = vec![
-            0;
-            content_length.expect("request should have a content-length")
-        ];
+        let mut request_body =
+            vec![0; content_length.expect("request should have a content-length")];
         reader
             .read_exact(&mut request_body)
             .expect("server should read the request body");
@@ -2218,5 +2216,243 @@ async fn get_chat_response_propagates_provider_failure() {
     assert!(
         error.contains("The provider failed"),
         "the provider message should be preserved, got: {error}"
+    );
+}
+
+#[tokio::test]
+#[ignore = "makes a potentially billable live Azure OpenAI request"]
+async fn live_azure_openai_returns_a_text_response() {
+    let endpoint =
+        std::env::var("AZURE_OPENAI_ENDPOINT").expect("AZURE_OPENAI_ENDPOINT must be set");
+
+    let url = reqwest::Url::parse(&endpoint).expect("AZURE_OPENAI_ENDPOINT must be a valid URL");
+    assert_eq!(url.scheme(), "https", "the Azure endpoint must use HTTPS");
+
+    let deployment =
+        std::env::var("AZURE_OPENAI_CHAT_MODEL").expect("AZURE_OPENAI_CHAT_MODEL must be set");
+    let api_key = std::env::var("AZURE_OPENAI_API_KEY").expect("AZURE_OPENAI_API_KEY must be set");
+    assert!(!api_key.trim().is_empty(), "the API key must not be empty");
+
+    let config =
+        AzureOpenAIConfig::new(endpoint, deployment).expect("Azure configuration should be valid");
+
+    let messages = vec![Message::new(
+        "user".to_string(),
+        vec!["Reply with a short greeting.".to_string()],
+        None,
+        None,
+    )];
+
+    let response = config
+        .get_chat_response(&messages, None, Some(api_key.as_str()))
+        .await
+        .expect("Azure should return a chat response");
+
+    assert!(
+        response
+            .response_id()
+            .is_some_and(|id| !id.trim().is_empty()),
+        "the response should have an ID"
+    );
+    assert!(
+        !response.text().trim().is_empty(),
+        "the answer should not be empty"
+    );
+}
+
+#[test]
+fn response_errors_identify_unsupported_type() {
+    let config = AzureOpenAIConfig::new(
+        "https://example.openai.azure.com".to_string(),
+        "test-deployment".to_string(),
+    )
+    .expect("valid configuration");
+
+    let output = serde_json::json!({
+        "id": "resp_1",
+        "output": [{ "type": "function_call" }]
+    });
+
+    let error = config
+        .parse_response(&output)
+        .expect_err("unsupported item");
+    assert_eq!(error, "Unsupported output item type: function_call");
+
+    let content = serde_json::json!({
+        "id": "resp_2",
+        "output": [{
+            "type": "message",
+            "id": "msg_1",
+            "role": "assistant",
+            "content": [{ "type": "refusal", "refusal": "No" }]
+        }]
+    });
+
+    let error = config
+        .parse_response(&content)
+        .expect_err("unsupported content");
+    assert_eq!(error, "Unsupported message content type: refusal");
+}
+
+#[test]
+fn response_maps_empty_reasoning_before_assistant_text() {
+    let config = AzureOpenAIConfig::new(
+        "https://example.openai.azure.com".to_string(),
+        "test-deployment".to_string(),
+    )
+    .expect("valid configuration");
+
+    let provider_response = serde_json::json!({
+        "id": "resp_123",
+        "output": [
+            {
+                "type": "reasoning",
+                "id": "rs_123",
+                "summary": []
+            },
+            {
+                "type": "message",
+                "id": "msg_123",
+                "role": "assistant",
+                "content": [{
+                    "type": "output_text",
+                    "text": "Hello",
+                    "annotations": []
+                }]
+            }
+        ]
+    });
+
+    let response = config
+        .parse_response(&provider_response)
+        .expect("reasoning and text should map");
+
+    assert_eq!(response.response_id(), Some("resp_123"));
+    assert_eq!(response.messages().len(), 1);
+
+    let message = &response.messages()[0];
+    assert_eq!(message.message_id(), Some("msg_123"));
+    assert_eq!(message.text(), "Hello");
+    assert_eq!(
+        serde_json::to_value(message.contents()).expect("contents serialize"),
+        serde_json::json!([
+            { "type": "text_reasoning", "id": "rs_123", "text": "" },
+            { "type": "text", "text": "Hello" }
+        ])
+    );
+}
+
+#[test]
+fn response_rejects_nonempty_reasoning_summary() {
+    let config = AzureOpenAIConfig::new(
+        "https://example.openai.azure.com".to_string(),
+        "test-deployment".to_string(),
+    )
+    .expect("valid configuration");
+
+    let provider_response = serde_json::json!({
+        "id": "resp_123",
+        "output": [{
+            "type": "reasoning",
+            "id": "rs_123",
+            "summary": [{
+                "type": "summary_text",
+                "text": "A summary"
+            }]
+        }]
+    });
+
+    let error = config
+        .parse_response(&provider_response)
+        .expect_err("a nonempty summary must not be discarded");
+
+    assert_eq!(error, "Unsupported reasoning summary");
+}
+
+#[test]
+fn response_rejects_encrypted_reasoning() {
+    let config = AzureOpenAIConfig::new(
+        "https://example.openai.azure.com".to_string(),
+        "test-deployment".to_string(),
+    )
+    .expect("valid configuration");
+
+    let provider_response = serde_json::json!({
+        "id": "resp_123",
+        "output": [{
+            "type": "reasoning",
+            "id": "rs_123",
+            "summary": [],
+            "encrypted_content": "opaque-provider-data"
+        }]
+    });
+
+    let error = config
+        .parse_response(&provider_response)
+        .expect_err("encrypted content must not be discarded");
+
+    assert_eq!(error, "Unsupported encrypted reasoning content");
+}
+
+#[test]
+fn response_rejects_visible_reasoning_content() {
+    let config = AzureOpenAIConfig::new(
+        "https://example.openai.azure.com".to_string(),
+        "test-deployment".to_string(),
+    )
+    .expect("valid configuration");
+
+    let provider_response = serde_json::json!({
+        "id": "resp_123",
+        "output": [{
+            "type": "reasoning",
+            "id": "rs_123",
+            "summary": [],
+            "content": [{
+                "type": "reasoning_text",
+                "text": "Provider-supplied reasoning text"
+            }]
+        }]
+    });
+
+    let error = config
+        .parse_response(&provider_response)
+        .expect_err("reasoning content must not be discarded");
+
+    assert_eq!(error, "Unsupported reasoning content");
+}
+
+#[test]
+fn response_preserves_reasoning_without_following_message() {
+    let config = AzureOpenAIConfig::new(
+        "https://example.openai.azure.com".to_string(),
+        "test-deployment".to_string(),
+    )
+    .expect("valid configuration");
+
+    let provider_response = serde_json::json!({
+        "id": "resp_123",
+        "output": [{
+            "type": "reasoning",
+            "id": "rs_123",
+            "summary": []
+        }]
+    });
+
+    let response = config
+        .parse_response(&provider_response)
+        .expect("reasoning-only response should map");
+
+    assert_eq!(response.messages().len(), 1);
+
+    let message = &response.messages()[0];
+    assert_eq!(message.role(), "assistant");
+    assert_eq!(message.message_id(), None);
+    assert_eq!(message.text(), "");
+    assert_eq!(
+        serde_json::to_value(message.contents()).expect("contents serialize"),
+        serde_json::json!([
+            { "type": "text_reasoning", "id": "rs_123", "text": "" }
+        ])
     );
 }

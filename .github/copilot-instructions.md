@@ -30,3 +30,5 @@ still contain enough context to resume.
 Always provide explicit Git review, add, commit, and push commands at these
 checkpoints, including the journey and any changed coaching instructions.
 Do not stage, commit, or push automatically. Avoid staging unrelated changes.
+
+

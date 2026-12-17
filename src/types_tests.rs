@@ -783,3 +783,20 @@ fn response_json_rejects_invalid_messages() {
         );
     }
 }
+
+#[test]
+fn text_reasoning_preserves_provider_id() {
+    let original = serde_json::json!({
+        "type": "text_reasoning",
+        "id": "rs_123",
+        "text": ""
+    });
+
+    let content: super::Content =
+        serde_json::from_value(original.clone()).expect("valid reasoning content");
+
+    assert_eq!(content.text(), None);
+
+    let restored = serde_json::to_value(&content).expect("serialization succeeds");
+    assert_eq!(restored, original);
+}

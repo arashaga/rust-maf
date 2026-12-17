@@ -800,3 +800,61 @@ fn text_reasoning_preserves_provider_id() {
     let restored = serde_json::to_value(&content).expect("serialization succeeds");
     assert_eq!(restored, original);
 }
+
+#[test]
+fn refresher_message_with_text_and_function_call() {
+    use super::{Content, Message};
+    // Step 1: Create ordinary text content.
+    let text = Content::Text {
+        text: "Let me search for you.".to_string(),
+        annotations: None,
+    };
+
+    // Step 2: Create a function call.
+    let function_call = Content::FunctionCall {
+        call_id: "call_1".to_string(),
+        name: "search".to_string(),
+        arguments: Some(serde_json::json!({
+            "query": "Microsoft Agent Framework"
+        })),
+    };
+
+    // Step 3: Combine both into one message.
+    let message = Message::from_contents(
+        "assistant".to_string(),
+        vec![text, function_call],
+        None,
+        None,
+    );
+
+    // Step 4: Verify how many content items exist.
+    assert_eq!(message.contents().len(), 2);
+
+    // Step 5: Verify the text view.
+    assert_eq!(message.text(), "Let me search for you.");
+
+    // Step 6: TODO — Match on the function call.
+    match &message.contents()[1] {
+        Content::FunctionCall {
+            call_id,
+            name,
+            arguments,
+        } => {
+            assert_eq!(call_id, "call_1");
+            assert_eq!(name, "search");
+            assert_eq!(
+                arguments.as_ref().unwrap()["query"],
+                "Microsoft Agent Framework"
+            );
+        }
+
+        _ => panic!("Expected a function call"),
+    }
+
+    // Step 7: TODO — Serialize the message.
+    let json = serde_json::to_value(&message).expect("the message is malformed");
+
+    assert_eq!(json["role"], "assistant");
+    assert_eq!(json["contents"][0]["type"], "text");
+    assert_eq!(json["contents"][1]["type"], "function_call");
+}

@@ -1,5 +1,22 @@
 use serde::{Deserialize, Serialize};
 
+// what does this mean the Content has these variants
+//The compiler knows which variant it contains and which fields are available.
+/*
+Message
+│
+├── role: "assistant"
+│
+└── contents: Vec<Content>
+       │
+       ├── [0] Content::Text
+       │       └── text: "Searching the web."
+       │
+       └── [1] Content::FunctionCall
+               ├── call_id: "call_123"
+               ├── name: "search"
+               └── arguments: {"query": "Rust programming"}
+*/
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(tag = "type", rename_all = "snake_case")] //tells Serde to write a MAF-style type label, "text", into the serialized content.
 pub enum Content {

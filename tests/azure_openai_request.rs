@@ -2529,5 +2529,5 @@ fn response_rejects_null_reasoning_summary() {
     // assert_eq!(message.role(), "assistant");
     // assert_eq!(message.text(), "");
 
-    assert_eq!(error, "summary exists but isn't an array");
+    assert_eq!(error, "Unsupported reasoning summary");
 }

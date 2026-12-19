@@ -258,7 +258,7 @@ impl AzureOpenAIConfig {
                             return Err("Unsupported reasoning summary".to_string());
                         }
                     } else {
-                        return Err("summary exists but isn't an array".to_string());
+                        return Err("Unsupported reasoning summary".to_string());
                     }
                 }
 

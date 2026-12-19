@@ -6,6 +6,23 @@ computer can continue without access to earlier chats.
 
 ## Resume here
 
+- **5.8.2.7 in progress (19 December 2026):** learner reports that the focused
+  `response_accepts_reasoning_without_summary` test passes after updating
+  `parse_response` to skip an absent `summary` and validate a present array.
+  Learner also reports a failure running the full `cargo test` suite. Reviewing
+  committed source reveals the nonempty-summary branch now returns
+  `summary must be mepty`, while the existing
+  `response_rejects_nonempty_reasoning_summary` test expects the exact error
+  `Unsupported reasoning summary`. This is a likely regression, **not yet
+  confirmed by a full test run**. Next: restore the existing error wording
+  for both a nonempty array and a present non-array value; remove obsolete
+  commented-out validation; rerun the focused missing-summary test, the
+  reasoning tests, and `cargo test --locked --offline`. Do not mark 5.8.2.7
+  complete until regression verification. Coaching refresher: struct versus
+  enum, enum variant field matching (`{ .. }`), Option versus bool,
+  JSON borrowing, and state-machine transitions were reviewed; the learner
+  answered the final conceptual checks correctly. A separate `ToolExecution`
+  exercise was instructional, not merged into the framework.
 - Last completed section: **5.7, HTTP sending and response handling**,
   completed 3 December 2026. The transport is verified with local loopback
   tests; the coach has not sent a request to Azure.

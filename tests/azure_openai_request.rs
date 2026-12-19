@@ -1,4 +1,5 @@
 use maf_rust::{AzureOpenAIConfig, AzureOpenAIRequestError, Message};
+use tokio::sync::mpsc::error;
 
 #[test]
 fn request_body_maps_user_text_to_responses_input() {
@@ -2496,4 +2497,37 @@ fn response_accepts_reasoning_without_summary() {
             }
         ])
     );
+}
+
+#[test]
+fn response_rejects_null_reasoning_summary() {
+    let config = AzureOpenAIConfig::new(
+        "https://example.openai.azure.com".to_string(),
+        "test-deployment".to_string(),
+    )
+    .expect("valid configuration");
+
+    let provider_response = serde_json::json!({
+        "id": "resp_123",
+        "output": [
+            {
+                "type": "reasoning",
+                "id": "rs_123",
+                "summary": null
+            }
+        ]
+    });
+
+    let error = config
+        .parse_response(&provider_response)
+        .expect_err("null summary should not be accepted");
+
+    // assert_eq!(response.messages().len(), 1);
+
+    // let message = &response.messages()[0];
+
+    // assert_eq!(message.role(), "assistant");
+    // assert_eq!(message.text(), "");
+
+    assert_eq!(error, "summary exists but isn't an array");
 }

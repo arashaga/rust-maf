@@ -253,12 +253,12 @@ impl AzureOpenAIConfig {
                     .to_string();
 
                 if let Some(summary) = item.get("summary") {
-                    if let Some(value) = summary.is_array() {
-                        if !value.empty(){
+                    if let Some(value) = summary.as_array() {
+                        if !value.is_empty(){
                             return Err("summary must be mepty".to_string());
                         }
                     }else{
-                        return Err("summary exists but isn't an array")
+                        return Err("summary exists but isn't an array".to_string());
                     }
                 }
 
@@ -268,9 +268,9 @@ impl AzureOpenAIConfig {
                     }
                 }
 
-                if !summary.is_empty() {
-                    return Err("Unsupported reasoning summary".to_string());
-                }
+                // if !summary.is_empty() {
+                //     return Err("Unsupported reasoning summary".to_string());
+                // }
 
                 if let Some(value) = item.get("encrypted_content") {
                     if !value.is_null() {

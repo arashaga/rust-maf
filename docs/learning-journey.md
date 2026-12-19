@@ -6,6 +6,18 @@ computer can continue without access to earlier chats.
 
 ## Resume here
 
+- **5.8.2.7–5.8.2.8 source review (19 December 2026):** GitHub code now
+  accepts omitted `reasoning.summary`, accepts `[]`, rejects nonempty arrays
+  and present non-array values (including JSON `null`) with the consistent
+  error `Unsupported reasoning summary`. Tests
+  `response_accepts_reasoning_without_summary` and
+  `response_rejects_null_reasoning_summary` are committed and assert these
+  contracts; the learner reports fixing the earlier regression. Source and
+  tests reviewed in GitHub; **full cargo test results not independently
+  verified**. Optional cleanup: remove leftover commented-out assertions in
+  the null-summary test. Next learning task: test and validate a present
+  non-array *string* summary, or advance to the next provider parsing case
+  using TDD, with focused and full regression tests before completion.
 - **5.8.2.7 in progress (19 December 2026):** learner reports that the focused
   `response_accepts_reasoning_without_summary` test passes after updating
   `parse_response` to skip an absent `summary` and validate a present array.

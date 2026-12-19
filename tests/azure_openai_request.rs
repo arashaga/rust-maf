@@ -2456,3 +2456,44 @@ fn response_preserves_reasoning_without_following_message() {
         ])
     );
 }
+
+#[test]
+fn response_accepts_reasoning_without_summary() {
+    let config = AzureOpenAIConfig::new(
+        "https://example.openai.azure.com".to_string(),
+        "test-deployment".to_string(),
+    )
+    .expect("valid configuration");
+
+    let provider_response = serde_json::json!({
+        "id": "resp_123",
+        "output": [
+            {
+                "type": "reasoning",
+                "id": "rs_123"
+            }
+        ]
+    });
+
+    let response = config
+        .parse_response(&provider_response)
+        .expect("missing summary should be accepted");
+
+    assert_eq!(response.messages().len(), 1);
+
+    let message = &response.messages()[0];
+
+    assert_eq!(message.role(), "assistant");
+    assert_eq!(message.text(), "");
+
+    assert_eq!(
+        serde_json::to_value(message.contents()).unwrap(),
+        serde_json::json!([
+            {
+                "type": "text_reasoning",
+                "id": "rs_123",
+                "text": ""
+            }
+        ])
+    );
+}

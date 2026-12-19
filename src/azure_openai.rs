@@ -252,10 +252,11 @@ impl AzureOpenAIConfig {
                     .ok_or("no reasoning id provided")?
                     .to_string();
 
-                let summary = item
-                    .get("summary")
-                    .and_then(|value| value.as_array())
-                    .ok_or("Unsupported reasoning summary")?;
+                if let Some(summary) = item.get("summary") {
+                    if summary.is_array() {
+                        if summary.is_empty() {}
+                    }
+                }
 
                 if let Some(response_content) = item.get("content") {
                     if !response_content.is_null() {
@@ -280,7 +281,6 @@ impl AzureOpenAIConfig {
                 contents.push(reasoning_content);
                 continue;
             }
-
 
             if item_type != "message" {
                 return Err(format!("Unsupported output item type: {item_type}"));

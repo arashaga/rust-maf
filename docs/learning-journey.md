@@ -6,6 +6,18 @@ computer can continue without access to earlier chats.
 
 ## Resume here
 
+- **5.8.2.9 refactor source-reviewed (19 December 2026):** learner committed a
+  simplified reasoning `summary` validation using `if let Some(summary)`,
+  `summary.as_array().ok_or("Unsupported reasoning summary")?`, and
+  `if !array.is_empty() { return Err(...) }`. GitHub review confirms correct
+  handling of missing, empty, nonempty, and invalid/null summary shapes;
+  existing committed tests assert missing-summary and null-summary behavior.
+  Learner correctly explained that `?` returns early on `None` converted to
+  `Err`, so following `println!` is not executed. Full `cargo test` has not
+  been independently verified. Next: add a regression test for an explicit
+  string-valued `reasoning.summary` to exercise the `ok_or(...)?` branch;
+  then run focused and full tests. Verify results before calling the section
+  fully complete.
 - **5.8.2.7–5.8.2.8 source review (19 December 2026):** GitHub code now
   accepts omitted `reasoning.summary`, accepts `[]`, rejects nonempty arrays
   and present non-array values (including JSON `null`) with the consistent

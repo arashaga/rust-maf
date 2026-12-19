@@ -253,11 +253,8 @@ impl AzureOpenAIConfig {
                     .to_string();
 
                 if let Some(summary) = item.get("summary") {
-                    if let Some(value) = summary.as_array() {
-                        if !value.is_empty() {
-                            return Err("Unsupported reasoning summary".to_string());
-                        }
-                    } else {
+                    let array = summary.as_array().ok_or("Unsupported reasoning summary")?;
+                    if !array.is_empty() {
                         return Err("Unsupported reasoning summary".to_string());
                     }
                 }

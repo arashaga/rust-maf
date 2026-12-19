@@ -2522,12 +2522,5 @@ fn response_rejects_null_reasoning_summary() {
         .parse_response(&provider_response)
         .expect_err("null summary should not be accepted");
 
-    // assert_eq!(response.messages().len(), 1);
-
-    // let message = &response.messages()[0];
-
-    // assert_eq!(message.role(), "assistant");
-    // assert_eq!(message.text(), "");
-
     assert_eq!(error, "Unsupported reasoning summary");
 }

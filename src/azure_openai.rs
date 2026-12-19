@@ -253,8 +253,12 @@ impl AzureOpenAIConfig {
                     .to_string();
 
                 if let Some(summary) = item.get("summary") {
-                    if summary.is_array() {
-                        if summary.is_empty() {}
+                    if let Some(value) = summary.is_array() {
+                        if !value.empty(){
+                            return Err("summary must be mepty".to_string());
+                        }
+                    }else{
+                        return Err("summary exists but isn't an array")
                     }
                 }
 
